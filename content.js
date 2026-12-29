@@ -110,7 +110,7 @@ const sections = t => t.split(/^##\s+/m).slice(1).map(s => { const i = s.search(
 export const careerHTML = t => sections(t).map(([h, b], i) =>
   `<details class="year"${i ? '' : ' open'}><summary>${inline(h)}</summary><div>${md(b)}</div></details>`).join('');
 
-/* 음반: ## 제목 / 설명 / [Spotify](주소) [YouTube](주소) / ![](커버)
+/* 음반: ## 제목 / 설명 / 발매: 2026.04.29 / [Spotify](주소) [YouTube](주소) / ![](커버)
    커버를 안 적으면 유튜브 영상 주소의 썸네일을 씁니다. */
 const ytId = u => u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)?.[1];
 const thumb = (id, size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`;
@@ -118,12 +118,13 @@ const BRAND = [
   [/spotify\./, '<path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm5 15.900c-.3.400-.8.500-1.200.3-2.600-1.600-5.900-2-9.700-1.100-1 .2-1.400-1.400-.4-1.700 4.200-.9 7.900-.5 10.900 1.300.4.300.6.800.4 1.200zm1.400-3.200c-.3.500-1 .7-1.500.4-3-1.800-7.500-2.400-11-1.300-1.300.4-1.900-1.600-.6-2 4-1.200 9-.6 12.600 1.500.6.300.8.900.5 1.400zm.1-3.200C15 8.400 9 8.200 5.600 9.200 4 9.700 3.300 7.300 4.900 6.800 8.900 5.600 15.500 5.800 19.700 8.300c1.400.9.2 3-1.200 2.200z"/>'],
   [/youtu\.?be/, '<path fill-rule="evenodd" d="M4 4h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm6 4.500v7l6-3.500z"/>'],
 ];
+const DATE = /^\s*발매일?\s*:\s*(.+?)\s*$/m;
 export const albumsHTML = t => sections(t).map(([h, b]) => {
   const links = [...b.matchAll(/(!?)\[([^\]]*)\]\((\S+?)\)/g)], img = links.find(m => m[1]), go = links.filter(m => !m[1]);
   const id = go.map(m => ytId(m[3])).find(Boolean), src = img ? new URL(safe(img[3]), import.meta.url).href : id && thumb(id, 'mqdefault');
-  const note = links.reduce((s, m) => s.replace(m[0], ''), b).trim();
+  const note = links.reduce((s, m) => s.replace(m[0], ''), b).replace(DATE, '').trim(), out = b.match(DATE)?.[1];
   return `<article class="album"><div class="cover">${src ? `<img src="${esc(src)}" alt="${esc(h)} 앨범 커버" loading="lazy">` : ''}</div>
-    <div><h3>${inline(h)}</h3>${md(note)}<p class="go">${go.map(m => `<a href="${esc(safe(m[3]))}" ${ext}><svg viewBox="0 0 24 24" aria-hidden="true">${BRAND.find(x => x[0].test(m[3]))?.[1] || ''}</svg>${esc(m[2])}</a>`).join('')}</p></div></article>`;
+    <div><h3>${inline(h)}</h3>${md(note)}${out ? `<p>${esc(out)} 발매</p>` : ''}<p class="go">${go.map(m => `<a href="${esc(safe(m[3]))}" ${ext}><svg viewBox="0 0 24 24" aria-hidden="true">${BRAND.find(x => x[0].test(m[3]))?.[1] || ''}</svg>${esc(m[2])}</a>`).join('')}</p></div></article>`;
 }).join('');
 
 /* 영상: - [제목](유튜브 주소) 설명 */
