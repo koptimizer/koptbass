@@ -51,7 +51,7 @@ export function writeSchedule({ events, rest }) {
 }
 // 장소 앞에 @ 붙이기 (직접 @를 적었어도 하나만)
 export const placeText = e => e.place ? '@ ' + e.place.replace(/^@\s*/, '') : '';
-export const whatText = e => [e.title && e.kind, placeText(e)].filter(Boolean).join(' ');
+export const whatText = e => [e.title && e.kind, e.place.replace(/^@\s*/, '')].filter(Boolean).join(', ');
 export const eventHTML = e => `<li class="gig">
   <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
   <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;

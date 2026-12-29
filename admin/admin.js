@@ -1,4 +1,4 @@
-import * as C from '../content.js';
+import * as C from '../content.js?v=261229192822';
 const $ = id => document.getElementById(id);
 const TABS = {
   schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 연주, 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 연주 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
