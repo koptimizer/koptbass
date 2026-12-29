@@ -8,7 +8,9 @@ label{display:block;margin-bottom:14px;font-weight:600}.two{display:grid;grid-te
 input,textarea,select{display:block;width:100%;margin-top:6px;background:#111b0f;color:var(--ink);border:1px solid #6d8a64;border-radius:8px;padding:12px;font-family:inherit;font-size:16px;line-height:1.6;min-height:48px}
 input::placeholder{color:#8b9b83}
 textarea{min-height:46vh;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
-.hint{color:var(--soft);font-size:15px;white-space:pre-line}
+.hint{color:var(--soft);font-size:15px;margin:12px 0}.hint p{margin:10px 0}.hint ul{margin:10px 0;padding-left:18px}
+.hint pre{margin:8px 0;padding:12px;background:var(--deep);color:var(--ink);border-radius:8px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.hint .kindlist{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink)}.kindlist li{display:flex;align-items:center;gap:6px}.kindlist svg{width:16px;height:16px}
 #raw>summary{padding:12px 0;font-weight:600;text-decoration:underline;text-underline-offset:4px}#raw.only>summary{display:none}
 #gigs .ev{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto}#gigs .t{color:var(--soft);font-size:15px}
 #gigs .do{display:flex}#gigs .do button{padding:10px 8px;min-width:44px;color:var(--soft)}#gigs .old{opacity:.65}

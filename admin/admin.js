@@ -1,13 +1,47 @@
-import * as C from '../content.js?v=261229193505';
+import * as C from '../content.js?v=261229193823';
 const $ = id => document.getElementById(id);
+// 탭 이름, 마크다운 쓰는 법
 const TABS = {
-  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 연주(리더), 연주(사이드맨), 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 연주(리더) | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
-  photos: ['사진', '한 줄에 하나씩: - images/파일.jpg | 80%\n위에서부터 차례로 나옵니다. 숫자는 사진의 어느 높이를 보여줄지로, 0%가 맨 위예요.'],
-  profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
-  career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
-  albums: ['음반', '## 곡 제목\n작곡가 / 앨범명 (싱글이면 싱글)\n콘트라베이스로 참여 / 2026.04.29\n[Spotify](https://주소) [YouTube](https://주소)\n![](커버 이미지 주소)\n커버 줄을 빼면 유튜브 영상의 썸네일을 씁니다.'],
-  videos: ['영상', '한 줄에 하나씩: - [영상 제목](유튜브 주소) 설명'],
-  links: ['연락처', '- [이름](주소) 표시할 글\n- 카카오톡: 아이디   (누르면 복사됩니다)'],
+  schedule: ['일정', `<p>한 줄에 일정 하나씩, 칸은 | 로 나눕니다.</p>
+<pre>- 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크</pre>
+<p>종류는 아래 다섯 가지 중 하나를 그대로 적습니다.</p>
+<ul class="kindlist">${C.KINDS.map(k => `<li>${C.icon(k)}${k}</li>`).join('')}</ul>
+<p>예시</p>
+<pre>- 2027-01-09 20:00-22:00 | 연주(리더) | 고광종 Quartet | 페이퍼앤글래스 (용산) | w/ Pf. 조현기, Ds. 손성민
+- 2027-01-16 20:00 | 연주(사이드맨) | Jazzvibe | 아소보이 (강남)
+- 2027-01-17 13:00 | 웨딩 | 웨딩 연주
+- 2027-01-18 | 행사 | 송년 콘서트 | 코엑스 | https://예매주소
+- 2027-01-19 | 외부일정</pre>
+<ul><li>날짜는 2027-01-09처럼 숫자를 모두 채우고, 시간은 24시간제로 적습니다.</li><li>시간, 장소, 연주자, 링크는 빼도 됩니다. 외부일정은 이름도 뺄 수 있어요.</li><li>장소 없이 연주자를 적을 때는 장소 칸을 비워 둡니다: 공연 이름 | | w/ 연주자</li><li>하루 최대 ${C.MAX}개이고, 순서는 날짜대로 자동 정리됩니다.</li></ul>`],
+  photos: ['사진', `<p>한 줄에 사진 하나씩, 위에서부터 차례로 나옵니다.</p>
+<pre>- images/photos/파일.jpg | 45%</pre>
+<p>숫자는 사진의 어느 높이를 보여줄지입니다. 0%가 맨 위, 100%가 맨 아래이고, 빼면 0%예요.</p>`],
+  profile: ['소개', `<pre>---
+name: 이름
+alias: 활동명
+role: 한 줄 소개
+---
+소개글
+
+빈 줄을 넣으면 문단이 나뉩니다.</pre>`],
+  career: ['약력', `<pre>## 2026
+연주/웨딩/행사 총 **206건**
+
+- 공연 이름
+- 공연 이름</pre>
+<p>연도는 ## 뒤에, 항목은 - 뒤에 적습니다. 위에 적은 연도부터 나오고, 맨 위 연도만 펼쳐져 있어요. **글자**는 굵게 나옵니다.</p>`],
+  albums: ['음반', `<pre>## 곡 제목
+작곡가 / 앨범명 (싱글이면 싱글)
+콘트라베이스로 참여 / 2026.04.29
+[Spotify](https://주소) [YouTube](https://주소)
+![](커버 이미지 주소)</pre>
+<p>위에 적은 곡부터 나옵니다. 커버 줄을 빼면 유튜브 영상의 썸네일을 씁니다.</p>`],
+  videos: ['영상', `<p>한 줄에 영상 하나씩 적습니다. 설명은 빼도 됩니다.</p>
+<pre>- [영상 제목](https://youtu.be/영상주소) 설명</pre>
+<p>위에서부터 6개가 먼저 보이고, 나머지는 더 보기를 누르면 나옵니다.</p>`],
+  links: ['연락처', `<pre>- [Instagram](https://www.instagram.com/아이디) 표시할 글
+- 카카오톡: 아이디</pre>
+<p>주소 없이 이름: 내용으로 적으면, 눌렀을 때 내용이 복사됩니다.</p>`],
 };
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('kopt-' + k)); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('kopt-' + k) : localStorage.setItem('kopt-' + k, JSON.stringify(v)); } catch {} } };
 let conn = store.get('conn'), cur = 'schedule', editing = null, busy = false;
@@ -45,7 +79,7 @@ async function open(n) {
     } catch (e) { if (cur === n) say(e.message); return; }
   }
   if (cur !== n) return;
-  $('work').hidden = false; $('text').value = docs[n].text; $('help').textContent = TABS[n][1];
+  $('work').hidden = false; $('text').value = docs[n].text; $('help').innerHTML = TABS[n][1];
   $('add').hidden = $('calbox').hidden = n !== 'schedule'; $('photo').hidden = n !== 'photos'; const own = n === 'schedule' || n === 'photos';
   $('previewbox').hidden = own; $('raw').open = !own; $('raw').classList.toggle('only', !own);
   resetForm(); paint();
@@ -203,3 +237,5 @@ $('tabs').onclick = e => { const n = e.target.dataset.n; if (n && !busy) open(n)
 C.wire($('preview'));
 $('setup').hidden = !!conn;
 open(cur);
+// 입력하던 내용이 있으면 새로 열지 않음 (저장 안 한 마크다운은 이 기기에 남아 있음)
+C.freshen(() => !busy && editing == null && !['title', 'place', 'members', 'link', 'token'].some(k => $(k).value));

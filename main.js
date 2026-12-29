@@ -1,4 +1,4 @@
-import * as C from './content.js?v=261229193505';
+import * as C from './content.js?v=261229193823';
 const $ = id => document.getElementById(id);
 const load = async n => { const r = await fetch(`content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const fail = '<p class="empty">내용을 불러오지 못했어요. 새로고침해 주세요.</p>';
@@ -86,3 +86,4 @@ load('photos').then(t => {
   addEventListener('pointercancel', () => { x0 = null; });
   wait();
 }).catch(() => {});
+C.freshen(() => !document.querySelector('.video iframe')); // 영상을 보는 중에는 그대로 둠

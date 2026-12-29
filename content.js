@@ -7,6 +7,19 @@ const ext = 'target="_blank" rel="noopener"';
 const md = s => marked.parse(s || '');
 const inline = s => marked.parseInline(s || '');
 
+// 브라우저에 예전 화면이 남아 있으면 새 화면으로 다시 열기. 열 때와 다시 돌아왔을 때 확인
+export function freshen(ok = () => true) {
+  const mine = new URL(import.meta.url).search;
+  const check = async () => {
+    try {
+      const v = (await (await fetch(location.pathname, { cache: 'no-store' })).text()).match(/\.js(\?v=\d+)/)?.[1];
+      if (!v || v === mine || sessionStorage.getItem('kopt-v') === v || !ok()) return;
+      sessionStorage.setItem('kopt-v', v); location.reload(); // 같은 버전으로는 한 번만
+    } catch {}
+  };
+  check(); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+}
+
 // 오늘 날짜는 보는 사람 위치와 상관없이 한국 기준
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
 const utc = d => Date.parse(d + 'T00:00:00Z');
@@ -26,6 +39,8 @@ const ICON = {
 };
 export const KINDS = Object.keys(ICON);
 export const USUAL = '연주(사이드맨)'; // 종류를 안 고르면 이것
+// 직접 적을 때 띄어쓰기나 줄임말도 알아듣기. 긱, 연주는 예전 이름
+const kindName = s => { const k = (s || '').replace(/\s/g, ''); return { 긱: USUAL, 연주: USUAL, 사이드맨: USUAL, 리더: '연주(리더)' }[k] || (KINDS.includes(k) ? k : s); };
 export const icon = k => `<svg class="k k${KINDS.indexOf(k)}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 export const crowded = events => events.find(e => events.filter(x => x.date === e.date).length > MAX)?.date;
 const EVENT = /^\s*[-*]\s*(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*[-~–]\s*(\d{1,2}:\d{2}))?)?\s*\|(.*)$/;
@@ -39,7 +54,8 @@ export function parseSchedule(text) {
     const m = line.match(EVENT);
     if (!m || !realDate(m[1])) { if (line.trim()) rest.push(line); continue; }
     const cells = m[4].split('|').map(s => s.trim());
-    if (cells[0] === '긱' || cells[0] === '연주') cells[0] = USUAL; // 예전 이름
+    cells[0] = kindName(cells[0]);
+    if (cells[0] === USUAL && /^연주\((리더|사이드맨)\)$/.test(cells[1] || '')) cells.shift(); // 예전 관리 화면이 한 칸 밀어 저장한 경우
     const kind = KINDS.includes(cells[0]) ? cells.shift() : USUAL;
     const [title = '', place = '', ...more] = cells, url = s => /^https?:\/\//i.test(s);
     events.push({ date: m[1], time: hhmm(m[2]), end: hhmm(m[3]), kind, title, place, members: more.filter(s => s && !url(s)).join(', '), link: more.find(url) || '' });
