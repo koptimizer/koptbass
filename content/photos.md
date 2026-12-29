@@ -1,1 +1,6 @@
 - images/profile.jpg
+- images/photos/black.jpg
+- images/photos/sitting.jpg
+- images/photos/light.jpg
+- images/photos/chair.jpg
+- images/photos/stage.jpg
