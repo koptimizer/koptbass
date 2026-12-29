@@ -1,6 +1,6 @@
 - images/profile.jpg | 20%
 - images/photos/black.jpg | 20%
 - images/photos/sitting.jpg
-- images/photos/light.jpg | 80%
+- images/photos/light.jpg | 45%
 - images/photos/chair.jpg | 40%
 - images/photos/stage.jpg
