@@ -1,0 +1,3 @@
+- [Instagram](https://www.instagram.com/koptbass) koptbass
+- [YouTube](https://www.youtube.com/@koptbass) @koptbass
+- 카카오톡: ko970710

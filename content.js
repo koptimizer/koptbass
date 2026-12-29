@@ -1,0 +1,112 @@
+// 마크다운을 읽어 화면으로 바꾸는 부분. 홈페이지와 관리 페이지가 함께 씁니다.
+import { marked } from './vendor/marked.esm.js';
+
+export const FILES = ['profile', 'schedule', 'career', 'albums', 'videos', 'links'];
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const safe = u => /^(https?:|mailto:|tel:)/i.test(u) || !/^[^/]*:/.test(u) ? u : '#';
+const ext = 'target="_blank" rel="noopener"';
+const md = s => marked.parse(s || '');
+const inline = s => marked.parseInline(s || '');
+
+// 오늘 날짜는 보는 사람 위치와 상관없이 한국 기준
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+const utc = d => Date.parse(d + 'T00:00:00Z');
+export const dday = d => Math.round((utc(d) - utc(today())) / 864e5);
+export const ddayText = d => { const n = dday(d); return n === 0 ? 'D-Day' : n > 0 ? `D-${n}` : ''; };
+export const dateText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${'일월화수목금토'[new Date(utc(d)).getUTCDay()]}`;
+
+/* 일정: - 2026-12-31 20:00-22:00 | 긱 | 제목 | 장소 | w/ 연주자 | 링크   (종류를 빼면 긱) */
+export const MAX = 3; // 하루 최대 공연 수
+const ICON = {
+  긱: '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>',
+  웨딩: '<g fill="none" stroke="currentColor" stroke-width="2.8"><circle cx="8" cy="15.5" r="6.2"/><circle cx="16" cy="15.5" r="6.2"/></g><path d="M8 7.5 4.5 3 6.5.5h3l2 2.5z"/>',
+  행사: '<path d="M3 1h3v22H3zM7.5 2.5H22L17.5 8.5 22 14.5H7.5z"/>',
+};
+export const KINDS = Object.keys(ICON);
+export const icon = k => `<svg class="k k${KINDS.indexOf(k)}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+export const crowded = events => events.find(e => events.filter(x => x.date === e.date).length > MAX)?.date;
+const EVENT = /^\s*[-*]\s*(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*[-~–]\s*(\d{1,2}:\d{2}))?)?\s*\|(.*)$/;
+const hhmm = s => s ? s.padStart(5, '0') : '';
+export const timeText = e => e.time + (e.end ? `–${e.end}` : '');
+const realDate = d => { const t = utc(d); return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; };
+export const sortEvents = a => a.sort((x, y) => (x.date + (x.time || '99')).localeCompare(y.date + (y.time || '99')));
+export function parseSchedule(text) {
+  const events = [], rest = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(EVENT);
+    if (!m || !realDate(m[1])) { if (line.trim()) rest.push(line); continue; }
+    const cells = m[4].split('|').map(s => s.trim()), kind = KINDS.includes(cells[0]) ? cells.shift() : KINDS[0];
+    const [title = '', place = '', ...more] = cells, url = s => /^https?:\/\//i.test(s);
+    events.push({ date: m[1], time: hhmm(m[2]), end: hhmm(m[3]), kind, title, place, members: more.filter(s => s && !url(s)).join(', '), link: more.find(url) || '' });
+  }
+  return { events: sortEvents(events), rest };
+}
+const cell = s => (s || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+export function writeSchedule({ events, rest }) {
+  const rows = sortEvents([...events]).map(e =>
+    `- ${e.date}${e.time ? ' ' + e.time + (e.end ? '-' + e.end : '') : ''} | ${[e.kind, cell(e.title), cell(e.place), ...[cell(e.members), (e.link || '').trim().replace(/\|/g, '%7C')].filter(Boolean)].join(' | ')}`.replace(/( \| ?)+$/, ''));
+  return [...rest, ...rows].join('\n') + '\n';
+}
+export const eventHTML = e => `<li class="gig">
+  <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
+  <b>${icon(e.kind)}${esc(e.title)}</b><span class="at">${e.kind}${e.place ? ', ' : ''}${esc(e.place)}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
+
+/* 소개: 맨 위 --- 사이에 이름 등, 아래에 소개글 */
+export function parseProfile(text) {
+  const m = text.match(/^\s*---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/), o = { bio: m ? m[2] : text };
+  for (const l of (m ? m[1] : '').split(/\r?\n/)) { const i = l.indexOf(':'); if (i > 0) o[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+  return o;
+}
+export const profileHTML = p => `<h1>${esc(p.name)}<small>${esc(p.alias)}</small></h1><p class="role">${esc(p.role)}</p>`;
+export const bioHTML = p => md(p.bio);
+
+/* "## 제목" 단위로 나누기 */
+const sections = t => t.split(/^##\s+/m).slice(1).map(s => { const i = s.search(/\r?\n/); return i < 0 ? [s.trim(), ''] : [s.slice(0, i).trim(), s.slice(i)]; });
+export const careerHTML = t => sections(t).map(([h, b], i) =>
+  `<details class="year"${i ? '' : ' open'}><summary>${inline(h)}</summary><div>${md(b)}</div></details>`).join('');
+
+/* 음반: ## 제목 / 설명 / [Spotify](주소) [YouTube](주소) / ![](커버)
+   커버를 안 적으면 유튜브 영상 주소의 썸네일을 씁니다. */
+const ytId = u => u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)?.[1];
+const thumb = (id, size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`;
+const BRAND = [
+  [/spotify\./, '<path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm5 15.900c-.3.400-.8.500-1.200.3-2.600-1.600-5.900-2-9.700-1.100-1 .2-1.400-1.400-.4-1.700 4.200-.9 7.900-.5 10.900 1.300.4.300.6.800.4 1.200zm1.400-3.200c-.3.500-1 .7-1.500.4-3-1.800-7.500-2.400-11-1.300-1.300.4-1.900-1.600-.6-2 4-1.200 9-.6 12.600 1.500.6.300.8.900.5 1.400zm.1-3.200C15 8.400 9 8.200 5.600 9.200 4 9.700 3.300 7.300 4.900 6.800 8.900 5.600 15.500 5.800 19.700 8.300c1.400.9.2 3-1.200 2.200z"/>'],
+  [/youtu\.?be/, '<path fill-rule="evenodd" d="M4 4h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm6 4.500v7l6-3.500z"/>'],
+];
+export const albumsHTML = t => sections(t).map(([h, b]) => {
+  const links = [...b.matchAll(/(!?)\[([^\]]*)\]\((\S+?)\)/g)], img = links.find(m => m[1]), go = links.filter(m => !m[1]);
+  const id = go.map(m => ytId(m[3])).find(Boolean), src = img ? new URL(safe(img[3]), import.meta.url).href : id && thumb(id, 'mqdefault');
+  const note = links.reduce((s, m) => s.replace(m[0], ''), b).trim();
+  return `<article class="album"><div class="cover">${src ? `<img src="${esc(src)}" alt="${esc(h)} 앨범 커버" loading="lazy">` : ''}</div>
+    <div><h3>${inline(h)}</h3>${md(note)}<p class="go">${go.map(m => `<a href="${esc(safe(m[3]))}" ${ext}><svg viewBox="0 0 24 24" aria-hidden="true">${BRAND.find(x => x[0].test(m[3]))?.[1] || ''}</svg>${esc(m[2])}</a>`).join('')}</p></div></article>`;
+}).join('');
+
+/* 영상: - [제목](유튜브 주소) 설명 */
+const LINK = /^\s*[-*]\s*\[([^\]]+)\]\((\S+?)\)\s*(.*)$/;
+export const videosHTML = t => t.split(/\r?\n/).map(l => l.match(LINK)).filter(Boolean).map(([, title, url, note]) => {
+  const id = ytId(url);
+  const cap = `<b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ''}`;
+  return id ? `<article class="video"><button data-yt="${id}" aria-label="${esc(title)} 재생"><img src="${thumb(id, 'hqdefault')}" alt="" loading="lazy"></button>${cap}</article>`
+    : `<article class="video"><a href="${esc(safe(url))}" ${ext}>${cap}</a></article>`;
+}).join('');
+
+/* 연락처: - [이름](주소) 표시글  또는  - 이름: 값 (누르면 복사) */
+export const linksHTML = t => t.split(/\r?\n/).map(l => {
+  let m = l.match(LINK);
+  if (m) return `<li><a href="${esc(safe(m[2]))}" ${ext}><b>${esc(m[1])}</b><span>${esc(m[3])}</span></a></li>`;
+  m = l.match(/^\s*[-*]\s*([^:]+):\s*(.+)$/);
+  return m ? `<li><button data-copy="${esc(m[2].trim())}"><b>${esc(m[1])}</b><span>${esc(m[2])}</span></button></li>` : '';
+}).join('');
+
+// 영상 재생, 연락처 복사
+export function wire(root) {
+  root.addEventListener('click', async ev => {
+    const v = ev.target.closest('[data-yt]'), c = ev.target.closest('[data-copy]');
+    if (v) v.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.dataset.yt}?autoplay=1&playsinline=1" title="연주 영상" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    if (c) {
+      const s = c.querySelector('span');
+      try { await navigator.clipboard.writeText(c.dataset.copy); s.textContent = '복사했어요'; } catch { s.textContent = c.dataset.copy; }
+      setTimeout(() => s.textContent = c.dataset.copy, 1400);
+    }
+  });
+}

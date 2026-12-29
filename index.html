@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>고광종 Kopt</title>
+<meta name="claude:search" content="재즈 베이시스트의 개인 홈페이지. 공연 달력과 D-day, 연주약력, 음반, 영상, 연락처를 볼 수 있다. 달력에는 긱, 웨딩, 행사가 아이콘으로 구분된다. 짙은 초록 바탕에 악기의 주황빛을 쓴 뮤지션 포트폴리오.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Jazz bassist based in Seoul. 공연 일정, 연주약력, 음반과 영상.">
+<meta name="theme-color" content="#2f4a2b">
+<meta property="og:title" content="고광종 (Kopt)"><meta property="og:description" content="Jazz bassist based in Seoul"><meta property="og:image" content="images/profile.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232f4a2b'/><path d='M8 4v24M13.3 4v24M18.6 4v24M24 4v24' stroke='%23e2743a' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css"></head>
+<body><div class="site">
+<div class="side"><header><img src="images/profile.jpg" alt="더블베이스를 어깨에 멘 고광종"><div id="profile"><h1>고광종<small>Kopt</small></h1></div></header><div class="bio" id="bio"></div></div>
+<main>
+<a class="next" id="next" href="#schedule" hidden></a>
+<nav aria-label="메뉴"><a href="#schedule">일정</a><a href="#career">약력</a><a href="#albums">음반</a><a href="#videos">영상</a><a href="#contact">연락</a></nav>
+<section id="schedule"><h2>연주 일정</h2>
+ <div class="cal"><div class="bar"><button id="prev" aria-label="이전 달">‹</button><strong id="month" aria-live="polite"></strong><button id="nextm" aria-label="다음 달">›</button></div><div class="grid" id="grid"></div><p class="legend" id="legend"></p></div>
+ <div class="listhead"><strong id="listname"></strong><button id="toggle"></button></div><ul id="gigs"></ul></section>
+<section id="career"><h2>연주약력</h2><div id="careerList"></div></section>
+<section id="albums"><details class="fold" open><summary><h2>음반</h2></summary><div id="albumList"></div></details></section>
+<section id="videos"><details class="fold" open><summary><h2>연주 영상</h2></summary><div class="videos" id="videoList"></div></details></section>
+<section id="contact"><h2>SNS·연락처</h2><ul class="links" id="linkList"></ul></section>
+<footer>© <span id="yr"></span> 고광종 (Kopt)</footer>
+</main></div>
+<script type="module" src="main.js"></script>
+</body></html>

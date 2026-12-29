@@ -1,0 +1,146 @@
+import * as C from '../content.js';
+const $ = id => document.getElementById(id);
+const TABS = {
+  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 긱, 웨딩, 행사 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 긱 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
+  profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
+  career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
+  albums: ['음반', '## 앨범 제목\n아티스트, 참여 내용\n[Spotify](https://주소) [YouTube](https://주소)\n![](커버 이미지 주소)\n커버 줄을 빼면 유튜브 영상의 썸네일을 씁니다.'],
+  videos: ['영상', '한 줄에 하나씩: - [영상 제목](유튜브 주소) 설명'],
+  links: ['연락처', '- [이름](주소) 표시할 글\n- 카카오톡: 아이디   (누르면 복사됩니다)'],
+};
+const store = { get: k => { try { return JSON.parse(localStorage.getItem('kopt-' + k)); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('kopt-' + k) : localStorage.setItem('kopt-' + k, JSON.stringify(v)); } catch {} } };
+let conn = store.get('conn'), cur = 'schedule', editing = null, busy = false;
+const docs = {}; // name → { base, text, sha }
+const say = t => $('status').textContent = t;
+const dirty = n => docs[n] && docs[n].text !== docs[n].base;
+
+/* GitHub */
+const ERR = { 401: '토큰이 맞지 않거나 만료됐어요. 연결 설정에서 새 토큰을 넣어 주세요.', 403: '이 토큰에 쓰기 권한이 없어요. Contents 권한을 Read and write로 바꿔 주세요.', 404: '저장소를 찾지 못했어요. 이름과 토큰의 저장소 선택을 확인해 주세요.' };
+async function gh(path, opt = {}, c = conn) {
+  let r;
+  try { r = await fetch(`https://api.github.com/repos/${c.repo}${path}`, { cache: 'no-store', ...opt, headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json' } }); }
+  catch { throw Object.assign(new Error('GitHub에 연결하지 못했어요. 인터넷을 확인해 주세요.'), { status: 0 }); }
+  if (!r.ok) throw Object.assign(new Error(ERR[r.status] || `GitHub 오류 (${r.status})`), { status: r.status });
+  return r.json();
+}
+const enc = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
+const dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const at = p => `/contents/${p}?ref=${encodeURIComponent(conn.branch)}`;
+const write = (path, content, sha, message) => gh(`/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message, content, branch: conn.branch, ...(sha && { sha }) }) });
+async function remote(n) {
+  if (!conn) { const r = await fetch(`../content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw new Error('내용을 불러오지 못했어요.'); return { text: await r.text() }; }
+  try { const f = await gh(at(`content/${n}.md`)); return { text: dec(f.content), sha: f.sha }; }
+  catch (e) { if (e.status === 404) return { text: '' }; throw e; }
+}
+
+/* 불러오기: 저장 안 된 수정은 이 기기에 남겨 뒀다가 되살림 */
+async function open(n) {
+  cur = n; editing = null; paintTabs(); $('work').hidden = true;
+  if (!docs[n]) {
+    say('불러오는 중');
+    try {
+      const { text, sha } = await remote(n), d = store.get('draft-' + n);
+      docs[n] = { base: text, text: d ? d.text : text, sha, moved: !!d && d.base !== text && d.text !== text };
+    } catch (e) { if (cur === n) say(e.message); return; }
+  }
+  if (cur !== n) return;
+  $('work').hidden = false; $('text').value = docs[n].text; $('help').textContent = TABS[n][1];
+  $('add').hidden = n !== 'schedule'; $('photo').hidden = n !== 'profile'; $('previewbox').hidden = n === 'schedule';
+  $('raw').open = n !== 'schedule'; $('raw').classList.toggle('only', n !== 'schedule');
+  resetForm(); paint();
+}
+function change(text) { const d = docs[cur]; d.text = text; store.set('draft-' + cur, dirty(cur) ? { text, base: d.base } : null); paint(); }
+
+/* 화면 */
+function paintTabs() { $('tabs').innerHTML = Object.entries(TABS).map(([n, [t]]) => `<button data-n="${n}" aria-pressed="${n === cur}">${t}${dirty(n) ? ' •' : ''}</button>`).join(''); }
+function paint() {
+  paintTabs(); const t = docs[cur].text, d = dirty(cur);
+  if (cur === 'schedule') {
+    const ev = C.parseSchedule(t).events, now = C.today();
+    const view = [...ev.filter(e => e.date >= now), ...ev.filter(e => e.date < now).reverse()];
+    $('events').innerHTML = view.map(e => { const i = ev.indexOf(e); return `<li class="${e.date < now ? 'old' : ''}"><div><div class="t">${e.date.slice(0, 4)}년 ${C.dateText(e.date)} ${C.timeText(e)}</div><b>${C.icon(e.kind)}${C.esc(e.title)}</b><div class="t">${C.esc(e.place)}</div><div class="t">${C.esc(e.members)}</div></div><div><button type="button" data-a="edit" data-i="${i}">수정</button><button type="button" data-a="copy" data-i="${i}">복사</button><button type="button" data-a="del" data-i="${i}">삭제</button></div></li>`; }).join('') || '<li class="t">아직 일정이 없어요.</li>';
+    for (const [id, k] of [['places', 'place'], ['lineups', 'members']]) $(id).innerHTML = [...new Set(ev.map(e => e[k]).filter(Boolean))].map(p => `<option value="${C.esc(p)}">`).join('');
+  } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
+  else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: C.videosHTML, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
+  const full = cur === 'schedule' && C.crowded(C.parseSchedule(t).events);
+  $('save').disabled = !d || busy || !!full; $('undo').hidden = !d;
+  $('save').textContent = docs[cur].moved && conn ? '덮어쓰기' : '저장';
+  say(full ? `${C.dateText(full)} 공연이 ${C.MAX}개를 넘어요. 줄여야 저장할 수 있어요.` : !conn ? '둘러보기 상태예요. 저장하려면 연결 설정을 먼저 해 주세요.' : docs[cur].moved && d ? '다른 곳에서 먼저 수정된 내용이 있어요. 되돌리기를 누르면 최신 내용을 봅니다.' : d ? '저장하지 않은 수정이 있어요.' : '');
+}
+
+/* 일정 입력 */
+const F = ['date', 'time', 'end', 'title', 'place', 'members', 'link'];
+$('kinds').insertAdjacentHTML('beforeend', C.KINDS.map(k => `<label><input type="radio" name="kind" value="${k}">${C.icon(k)}${k}</label>`).join(''));
+const setKind = k => $('add').elements.kind.value = k;
+$('date').oninput = () => $('date').setCustomValidity('');
+$('time').oninput = $('end').oninput = () => $('time').required = !!$('end').value;
+function resetForm() { editing = null; $('time').required = false; F.forEach(k => $(k).value = ''); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
+$('cancel').onclick = resetForm;
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const s = C.parseSchedule(docs.schedule.text), v = Object.fromEntries(F.map(k => [k, $(k).value.trim()]));
+  v.kind = $('add').elements.kind.value;
+  if (s.events.filter((x, i) => x.date === v.date && i !== editing).length >= C.MAX) {
+    $('date').setCustomValidity(`이 날은 이미 ${C.MAX}개가 있어요. 하루 최대 ${C.MAX}개까지 넣을 수 있어요.`); return $('date').reportValidity();
+  }
+  if (editing != null) s.events[editing] = v; else s.events.push(v);
+  resetForm(); change($('text').value = C.writeSchedule(s));
+};
+$('events').onclick = e => {
+  const { a, i } = e.target.dataset; if (!a) return;
+  const s = C.parseSchedule(docs.schedule.text);
+  if (a === 'del') { s.events.splice(i, 1); resetForm(); return change($('text').value = C.writeSchedule(s)); }
+  F.forEach(k => $(k).value = s.events[i][k]); setKind(s.events[i].kind); $('date').setCustomValidity('');
+  editing = a === 'edit' ? +i : null; if (a === 'copy') $('date').value = '';
+  $('addname').textContent = a === 'edit' ? '일정 수정' : '일정 추가'; $('addbtn').textContent = a === 'edit' ? '수정 반영' : '목록에 넣기'; $('cancel').hidden = false;
+  $('add').scrollIntoView({ block: 'start' }); $('date').focus({ preventScroll: true });
+};
+$('text').oninput = () => { if (editing != null) resetForm(); change($('text').value); };
+
+/* 저장 */
+$('undo').onclick = () => { store.set('draft-' + cur, null); delete docs[cur]; open(cur); };
+$('save').onclick = async () => {
+  if (!conn) { $('setup').hidden = false; return $('setup').scrollIntoView(); }
+  const n = cur, d = docs[n], sent = d.text; busy = true; $('save').disabled = true; say('저장하는 중');
+  let msg;
+  try {
+    const r = await write(`content/${n}.md`, enc(sent), d.sha, `${TABS[n][0]} 수정`);
+    d.sha = r.content.sha; d.base = sent; d.moved = false; store.set('draft-' + n, d.text === sent ? null : { text: d.text, base: sent });
+    msg = '저장했어요. 1~2분 뒤 홈페이지에 보입니다.';
+  } catch (e) {
+    msg = e.message;
+    if (e.status === 409 || e.status === 422) try { const f = await remote(n); d.base = f.text; d.sha = f.sha; d.moved = true; msg = ''; } catch (x) { msg = x.message; }
+  }
+  busy = false; paint(); if (msg) say(msg);
+};
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; if (!conn) { e.target.value = ''; return paint(); }
+  say('사진을 올리는 중');
+  try {
+    const url = URL.createObjectURL(f), im = new Image(); im.src = url;
+    try { await im.decode(); } catch { throw new Error('이 사진 형식은 열 수 없어요. JPG나 PNG로 바꿔 주세요.'); }
+    const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    let sha; try { sha = (await gh(at('images/profile.jpg'))).sha; } catch (x) { if (x.status !== 404) throw x; }
+    await write('images/profile.jpg', c.toDataURL('image/jpeg', .86).split(',')[1], sha, '프로필 사진 변경');
+    say('사진을 바꿨어요. 1~2분 뒤 홈페이지에 보입니다.');
+  } catch (x) { say(x.message); }
+  e.target.value = '';
+};
+
+/* 연결 */
+const guess = () => { const h = location.hostname; if (!h.endsWith('.github.io')) return ''; const p = location.pathname.split('/')[1]; return `${h.split('.')[0]}/${p && p !== 'admin' ? p : h}`; };
+$('repo').value = conn?.repo || guess();
+$('gear').onclick = () => $('setup').hidden = !$('setup').hidden;
+$('setup').onsubmit = async e => {
+  e.preventDefault(); const c = { repo: $('repo').value.trim().replace(/^https:\/\/github\.com\/|\.git$|\/$/g, ''), token: $('token').value.trim() };
+  say('연결하는 중');
+  try { c.branch = (await gh('', {}, c)).default_branch; } catch (x) { return say(x.message); }
+  conn = c; store.set('conn', c); $('token').value = ''; $('setup').hidden = true;
+  for (const n in docs) delete docs[n]; await open(cur);
+};
+$('off').onclick = () => { conn = null; store.set('conn', null); $('token').value = ''; for (const n in docs) delete docs[n]; open(cur); };
+$('tabs').onclick = e => { const n = e.target.dataset.n; if (n && !busy) open(n); };
+C.wire($('preview'));
+$('setup').hidden = !!conn;
+open(cur);
