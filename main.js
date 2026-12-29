@@ -15,7 +15,7 @@ put('links', 'linkList', C.linksHTML, '준비 중입니다.');
 /* 일정 */
 load('schedule').then(t => {
   const all = C.parseSchedule(t).events, e = all.find(x => x.date >= C.today());
-  if (e) { $('next').hidden = false; $('next').innerHTML = `<span class="d">${C.ddayText(e.date)}</span>다음 공연, ${C.dateText(e.date)} ${C.timeText(e)}<b>${C.esc(e.title)}</b>${C.esc(e.place)}`; }
+  if (e) { $('next').hidden = false; $('next').innerHTML = `<span class="d">${C.ddayText(e.date)}</span>다음 공연, ${C.dateText(e.date)} ${C.timeText(e)}<b>${C.esc(e.title)}</b>${C.esc(e.place)}${e.members ? `<span class="w">${C.esc(e.members)}</span>` : ''}`; }
   C.calendar({ get: () => all, item: C.eventHTML }).draw();
 }).catch(() => $('gigs').innerHTML = `<li>${fail}</li>`);
 
@@ -44,3 +44,34 @@ const COUNTER = 'https://abacus.jasoncameron.dev', SPACE = 'vd5bde16112cbb4a7', 
   if (!seen) try { localStorage.setItem('kopt-visit', day); } catch {}
   $('visits').textContent = `Today ${now.toLocaleString()} | Total ${(total + START).toLocaleString()}`;
 })().catch(() => {}); // 서비스가 멈추면 숫자만 숨김
+
+/* 메인 사진: 3초마다 넘기고, 옆으로 밀거나 점을 눌러도 넘어감 */
+load('photos').then(t => {
+  const list = C.parsePhotos(t).map(C.photoURL), box = $('shots'), first = box.firstElementChild;
+  if (!list.length) return;
+  if (first.src !== list[0]) first.src = list[0];
+  if (list.length < 2) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), shots = [first];
+  let cur = 0, timer, x0 = null;
+  const wait = () => { clearTimeout(timer); if (!still.matches) timer = setTimeout(() => document.hidden ? wait() : go(cur + 1), 3000); };
+  async function go(n, step = 1) {
+    clearTimeout(timer);
+    // 아직 안 받은 사진은 다 받은 뒤에 넘기고, 열리지 않는 사진은 건너뜀
+    for (let tries = 0; tries < list.length; tries++, n += step) {
+      n = (n + list.length) % list.length;
+      const im = shots[n] ??= Object.assign(new Image(), { src: list[n], alt: '고광종', draggable: false });
+      try { await im.decode(); } catch { continue; }
+      if (!im.isConnected) { box.append(im); im.offsetWidth; }
+      shots.forEach((s, i) => { s.classList.toggle('on', i === n); s.ariaHidden = i !== n; });
+      [...$('dots').children].forEach((d, i) => d.setAttribute('aria-current', i === n));
+      cur = n; break;
+    }
+    wait();
+  }
+  $('dots').innerHTML = list.map((_, i) => `<button aria-label="사진 ${i + 1}" aria-current="${!i}"></button>`).join('');
+  $('dots').onclick = e => { const i = [...$('dots').children].indexOf(e.target); if (i >= 0) go(i); };
+  box.onpointerdown = e => { x0 = e.clientX; };
+  addEventListener('pointerup', e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) go(cur - Math.sign(d), -Math.sign(d)); });
+  addEventListener('pointercancel', () => { x0 = null; });
+  document.readyState === 'complete' ? wait() : addEventListener('load', wait);
+}).catch(() => {});

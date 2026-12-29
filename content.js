@@ -1,7 +1,6 @@
 // 마크다운을 읽어 화면으로 바꾸는 부분. 홈페이지와 관리 페이지가 함께 씁니다.
 import { marked } from './vendor/marked.esm.js';
 
-export const FILES = ['profile', 'schedule', 'career', 'albums', 'videos', 'links'];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const safe = u => /^(https?:|mailto:|tel:)/i.test(u) || !/^[^/]*:/.test(u) ? u : '#';
 const ext = 'target="_blank" rel="noopener"';
@@ -88,6 +87,9 @@ export function parseProfile(text) {
   return o;
 }
 export const profileHTML = p => `<h1>${esc(p.name)}<small>${esc(p.alias)}</small></h1><p class="role">${esc(p.role)}</p>`;
+/* 메인 사진: 한 줄에 하나씩 - images/파일.jpg */
+export const parsePhotos = t => t.split(/\r?\n/).map(l => l.match(/^\s*[-*]\s+(\S+)/)?.[1]).filter(Boolean);
+export const photoURL = p => new URL(safe(p), import.meta.url).href;
 export const bioHTML = p => md(p.bio);
 
 /* "## 제목" 단위로 나누기 */

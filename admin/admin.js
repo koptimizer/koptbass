@@ -2,6 +2,7 @@ import * as C from '../content.js';
 const $ = id => document.getElementById(id);
 const TABS = {
   schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 긱, 웨딩, 행사 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 긱 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
+  photos: ['사진', '한 줄에 하나씩: - images/파일.jpg\n위에서부터 차례로 나옵니다.'],
   profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
   career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
   albums: ['음반', '## 앨범 제목\n아티스트, 참여 내용\n[Spotify](https://주소) [YouTube](https://주소)\n![](커버 이미지 주소)\n커버 줄을 빼면 유튜브 영상의 썸네일을 씁니다.'],
@@ -45,8 +46,8 @@ async function open(n) {
   }
   if (cur !== n) return;
   $('work').hidden = false; $('text').value = docs[n].text; $('help').textContent = TABS[n][1];
-  $('add').hidden = $('calbox').hidden = n !== 'schedule'; $('photo').hidden = n !== 'profile'; $('previewbox').hidden = n === 'schedule';
-  $('raw').open = n !== 'schedule'; $('raw').classList.toggle('only', n !== 'schedule');
+  $('add').hidden = $('calbox').hidden = n !== 'schedule'; $('photo').hidden = n !== 'photos'; const own = n === 'schedule' || n === 'photos';
+  $('previewbox').hidden = own; $('raw').open = !own; $('raw').classList.toggle('only', !own);
   resetForm(); paint();
 }
 function change(text) { const d = docs[cur]; d.text = text; store.set('draft-' + cur, dirty(cur) ? { text, base: d.base } : null); paint(); }
@@ -62,6 +63,10 @@ const cal = C.calendar({
 // 같은 내용의 일정이 있어도 헷갈리지 않게 순번으로 찾기
 function index(e) { const k = JSON.stringify(e); return events().findIndex(x => JSON.stringify(x) === k); }
 
+// 방금 올린 사진은 홈페이지에 반영되기 전이라 GitHub 원본이나 이 기기의 사본으로 보여 줌
+const fresh = {};
+const photoSrc = p => fresh[p] || (conn && !/^https?:/.test(p) ? `https://raw.githubusercontent.com/${conn.repo}/${conn.branch}/${p}` : C.photoURL(p));
+
 /* 화면 */
 function paintTabs() { $('tabs').innerHTML = Object.entries(TABS).map(([n, [t]]) => `<button data-n="${n}" aria-pressed="${n === cur}">${t}${dirty(n) ? ' •' : ''}</button>`).join(''); }
 function paint() {
@@ -70,6 +75,9 @@ function paint() {
     const ev = C.parseSchedule(t).events;
     cal.draw();
     for (const [id, k] of [['places', 'place'], ['lineups', 'members']]) $(id).innerHTML = [...new Set(ev.map(e => e[k]).filter(Boolean))].map(p => `<option value="${C.esc(p)}">`).join('');
+  } else if (cur === 'photos') {
+    const a = C.parsePhotos(t);
+    $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p))}" alt="사진 ${i + 1}"><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div></li>`).join('');
   } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
   else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: C.videosHTML, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
   const full = cur === 'schedule' && C.crowded(C.parseSchedule(t).events);
@@ -149,18 +157,28 @@ $('save').onclick = async () => {
   busy = false; paint(); if (msg) say(msg);
 };
 $('file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return; if (!conn) { e.target.value = ''; return paint(); }
-  say('사진을 올리는 중');
-  try {
-    const url = URL.createObjectURL(f), im = new Image(); im.src = url;
-    try { await im.decode(); } catch { throw new Error('이 사진 형식은 열 수 없어요. JPG나 PNG로 바꿔 주세요.'); }
-    const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    let sha; try { sha = (await gh(at('images/profile.jpg'))).sha; } catch (x) { if (x.status !== 404) throw x; }
-    await write('images/profile.jpg', c.toDataURL('image/jpeg', .86).split(',')[1], sha, '프로필 사진 변경');
-    say('사진을 바꿨어요. 1~2분 뒤 홈페이지에 보입니다.');
-  } catch (x) { say(x.message); }
-  e.target.value = '';
+  const files = [...e.target.files]; if (!files.length) return;
+  if (!conn) { e.target.value = ''; $('setup').hidden = false; $('setup').scrollIntoView(); return; }
+  busy = true; $('save').disabled = true; let msg = '사진을 올렸어요. 저장을 눌러야 홈페이지에 나옵니다.';
+  for (const [i, f] of files.entries()) {
+    say(`사진을 올리는 중 (${i + 1}/${files.length})`);
+    try {
+      const url = URL.createObjectURL(f), im = new Image(); im.src = url;
+      try { await im.decode(); } catch { throw new Error(`${f.name}: 열 수 없는 형식이에요. JPG나 PNG로 바꿔 주세요.`); }
+      const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const path = `images/photos/${Date.now().toString(36)}-${i}.jpg`, data = c.toDataURL('image/jpeg', .86);
+      await write(path, data.split(',')[1], null, '메인 사진 추가');
+      fresh[path] = data; change($('text').value = docs.photos.text.replace(/\n*$/, '\n').replace(/^\n/, '') + `- ${path}\n`);
+    } catch (x) { msg = x.message; break; }
+  }
+  busy = false; e.target.value = ''; paint(); say(msg);
+};
+$('thumbs').onclick = e => {
+  const { m, i } = e.target.dataset; if (!m || busy) return;
+  const a = C.parsePhotos(docs.photos.text), n = +i, [p] = a.splice(n, 1);
+  if (m !== 'del') a.splice(n + (m === 'up' ? -1 : 1), 0, p);
+  change($('text').value = a.map(x => `- ${x}\n`).join(''));
 };
 
 /* 연결 */

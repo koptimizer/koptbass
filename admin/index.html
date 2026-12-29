@@ -33,7 +33,7 @@
   <label>링크 (선택)<input id="link" type="url" placeholder="https://"></label>
   <div class="acts"><button class="btn" id="addbtn">목록에 넣기</button><button type="button" id="cancel" hidden>수정 취소</button></div>
  </form>
- <form id="photo" hidden><label>프로필 사진 바꾸기<input type="file" id="file" accept="image/*"></label></form>
+ <div id="photo" hidden><ul class="thumbs" id="thumbs"></ul><label>사진 추가 (여러 장 선택 가능)<input type="file" id="file" accept="image/*" multiple></label></div>
  <details id="raw"><summary>마크다운으로 직접 편집</summary><p class="hint" id="help"></p><textarea id="text" spellcheck="false" aria-label="마크다운"></textarea></details>
  <div id="previewbox"><h2>미리보기</h2><div id="preview"></div></div>
 </div>

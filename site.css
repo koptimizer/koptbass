@@ -9,9 +9,12 @@ h2{font:400 34px/1.1 var(--display);margin:0 0 20px}
 ul{margin:0;padding:0;list-style:none}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
 
 header{position:relative}
-header>img{width:100%;aspect-ratio:1/1.02;object-fit:cover;object-position:50% 0}
-header::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,var(--bg) 92%)}
-header>div{position:absolute;z-index:1;inset:auto 20px 0}
+.shots{position:relative;aspect-ratio:1/1.02;overflow:hidden;touch-action:pan-y}
+.shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .8s;user-select:none;-webkit-user-drag:none}.shots img.on{opacity:1}
+.dots{position:absolute;z-index:2;top:6px;left:0;right:0;display:flex;justify-content:center}
+.dots button{padding:12px 5px}.dots button::before{content:"";display:block;width:8px;height:8px;border-radius:9px;background:#fff;opacity:.55;box-shadow:0 0 3px #0008;transition:width .3s}.dots button[aria-current=true]::before{width:22px;opacity:1}
+header::after{content:"";pointer-events:none;position:absolute;inset:45% 0 0;background:linear-gradient(transparent,var(--bg) 92%)}
+.who{position:absolute;z-index:1;inset:auto 20px 0;pointer-events:none}
 h1{font:400 clamp(60px,19vw,104px)/.95 var(--display);margin:0;letter-spacing:-.02em}
 h1 small{font-size:.42em;margin-left:.25em;letter-spacing:0}
 .role{margin:10px 0 0;font-size:17px}
@@ -76,7 +79,7 @@ footer{padding:8px 20px 40px;color:var(--soft);font-size:14px}
 @media(min-width:900px){
  .site{display:grid;grid-template-columns:minmax(340px,42%) minmax(0,1fr)}
  .side{position:sticky;top:0;height:100vh;overflow:auto}
- header>img{aspect-ratio:auto;height:74vh}h1{font-size:clamp(70px,8vw,120px)}header>div{inset:auto 40px 0}.bio{padding:16px 40px}
+ .shots{aspect-ratio:auto;height:74vh}h1{font-size:clamp(70px,8vw,120px)}.who{inset:auto 40px 0}.bio{padding:16px 40px}
  main section{padding:56px clamp(32px,5vw,80px)}.next{padding:18px clamp(32px,5vw,80px)}.videos{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -85,3 +88,4 @@ footer{padding:8px 20px 40px;color:var(--soft);font-size:14px}
 .fold summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:14px}.fold h2{margin:0}
 .fold summary::after{content:"+";font:400 40px/1 var(--display);color:#f39a66}.fold[open] summary::after{content:"–"}.fold:not([open]) summary{margin:0}
 footer{display:flex;gap:5px;align-items:center}footer a{margin-left:auto;font-size:13px;padding:12px 0 12px 20px;opacity:.75}
+.next .w{display:block;margin-top:2px}
