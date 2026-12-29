@@ -18,6 +18,10 @@
 </form>
 <div class="tabs" id="tabs"></div>
 <div id="work">
+ <div id="calbox">
+  <div class="cal"><div class="bar"><button type="button" id="prev" aria-label="이전 달">‹</button><strong id="month" aria-live="polite"></strong><button type="button" id="nextm" aria-label="다음 달">›</button></div><div class="grid" id="grid"></div><p class="legend" id="legend"></p></div>
+  <div class="listhead"><strong id="listname"></strong><button type="button" id="toggle"></button></div><ul id="gigs"></ul>
+ </div>
  <form id="add">
   <h2 id="addname">일정 추가</h2>
   <label>날짜<input type="date" id="date" required></label>
@@ -28,7 +32,6 @@
   <label>함께하는 연주자 (선택)<input id="members" list="lineups" placeholder="w/ Pf. 하경태, Ds. 손성민"><datalist id="lineups"></datalist></label>
   <label>링크 (선택)<input id="link" type="url" placeholder="https://"></label>
   <div class="acts"><button class="btn" id="addbtn">목록에 넣기</button><button type="button" id="cancel" hidden>수정 취소</button></div>
-  <h2>등록된 일정</h2><ul id="events"></ul>
  </form>
  <form id="photo" hidden><label>프로필 사진 바꾸기<input type="file" id="file" accept="image/*"></label></form>
  <details id="raw"><summary>마크다운으로 직접 편집</summary><p class="hint" id="help"></p><textarea id="text" spellcheck="false" aria-label="마크다운"></textarea></details>

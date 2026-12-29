@@ -51,6 +51,36 @@ export const eventHTML = e => `<li class="gig">
   <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
   <b>${icon(e.kind)}${esc(e.title)}</b><span class="at">${e.kind}${e.place ? ', ' : ''}${esc(e.place)}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
 
+/* 달력과 그 아래 목록. 홈페이지와 관리 페이지가 같은 id로 함께 씁니다.
+   get: 일정 배열, item: 한 건을 그리는 함수, foot: 날짜를 골랐을 때 덧붙일 내용, anyDay: 빈 날도 누를 수 있음 */
+export function calendar({ get, item, foot = () => '', anyDay = false, onPick = () => {} }) {
+  const $ = id => document.getElementById(id);
+  let ym = today().slice(0, 7), day = null, showPast = false, limit = 3;
+  $('legend').innerHTML = KINDS.map(k => `<span>${icon(k)}${k}</span>`).join('');
+  function draw() {
+    const all = get(), now = today(), coming = all.filter(e => e.date >= now), past = all.filter(e => e.date < now).reverse();
+    const [y, m] = ym.split('-').map(Number), lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    $('month').textContent = `${y}년 ${m}월`;
+    let h = [...'일월화수목금토'].map(d => `<span>${d}</span>`).join('') + '<i></i>'.repeat(lead);
+    for (let i = 1; i <= n; i++) {
+      const d = `${ym}-${String(i).padStart(2, '0')}`, list = all.filter(e => e.date === d), k = list.length;
+      h += `<button type="button" data-d="${d}" class="${k ? 'has' : ''}${d === now ? ' now' : ''}${d === day ? ' sel' : ''}" ${k || anyDay ? `aria-label="${i}일${k ? ', ' + list.map(e => e.kind).join(', ') : ''}" aria-pressed="${d === day}"` : 'disabled'}>${i}<span>${list.slice(0, MAX).map(e => icon(e.kind)).join('')}</span></button>`;
+    }
+    $('grid').innerHTML = h;
+    const list = day ? all.filter(e => e.date === day) : showPast ? past : coming;
+    $('listname').textContent = day ? dateText(day) : showPast ? '지난 공연' : '다가오는 공연';
+    $('toggle').textContent = day ? '전체 보기' : showPast ? '다가오는 공연' : past.length ? '지난 공연' : '';
+    $('gigs').innerHTML = (list.slice(0, day ? 99 : limit).map(item).join('') || `<li class="empty">${day ? '이 날은 일정이 없어요.' : '예정된 공연이 없어요.'}</li>`)
+      + (!day && list.length > limit ? `<li><button type="button" class="btn" data-more>${list.length - limit}개 더 보기</button></li>` : '') + (day ? foot(day, list) : '');
+  }
+  const move = k => { const [y, m] = ym.split('-').map(Number); ym = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); draw(); };
+  $('prev').onclick = () => move(-1); $('nextm').onclick = () => move(1);
+  $('grid').onclick = e => { const d = e.target.closest('button')?.dataset.d; if (!d) return; day = day === d ? null : d; draw(); $('grid').querySelector(`[data-d="${d}"]`)?.focus({ preventScroll: true }); onPick(day); };
+  $('toggle').onclick = () => { if (day) day = null; else showPast = !showPast; limit = 3; draw(); };
+  $('gigs').addEventListener('click', e => { if ('more' in e.target.dataset) { limit += 20; draw(); } });
+  return { draw, show(d) { day = d; ym = d.slice(0, 7); draw(); } };
+}
+
 /* 소개: 맨 위 --- 사이에 이름 등, 아래에 소개글 */
 export function parseProfile(text) {
   const m = text.match(/^\s*---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/), o = { bio: m ? m[2] : text };

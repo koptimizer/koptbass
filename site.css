@@ -45,7 +45,7 @@ main section:nth-of-type(even){background:var(--deep)}
 .listhead button{padding:10px 0;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
 .gig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:14px 0;border-top:1px solid var(--line)}
 .gig time,.gig .at{color:var(--soft);font-size:15px;grid-column:1}.gig b{font-size:19px;line-height:1.35;grid-column:1}
-.gig b .k,#events b .k{display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px}
+.gig b .k,#gigs b .k{display:inline-block;width:17px;height:17px;margin-right:8px;vertical-align:-2px}
 .gig em{font:400 24px/1 var(--display);color:#f39a66;grid-area:1/2/span 3;align-self:center}
 .acts{display:flex;flex-wrap:wrap}
 .gig .with{grid-column:1;margin-top:4px}.gig a{grid-column:1;justify-self:start;padding:9px 0}
@@ -70,7 +70,8 @@ main section:nth-of-type(even){background:var(--deep)}
 .video>b,.video a b{display:block;margin-top:10px;font-size:18px}.video span{color:var(--soft)}
 .links li>*{display:flex;justify-content:space-between;gap:16px;width:100%;padding:17px 0;text-decoration:none;border-top:1px solid var(--line);text-align:left;font-size:18px}
 .links span{color:var(--soft)}
-footer{padding:24px 20px 40px;color:var(--soft);font-size:14px}
+.visits{margin:0;padding:24px 20px 0;text-align:center;color:var(--soft);font-size:14px;min-height:46px}
+footer{padding:8px 20px 40px;color:var(--soft);font-size:14px}
 @media(hover:hover){.links li>*:hover b,.gig a:hover,nav a:hover{color:#f39a66}}
 @media(min-width:900px){
  .site{display:grid;grid-template-columns:minmax(340px,42%) minmax(0,1fr)}

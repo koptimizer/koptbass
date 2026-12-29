@@ -45,20 +45,30 @@ async function open(n) {
   }
   if (cur !== n) return;
   $('work').hidden = false; $('text').value = docs[n].text; $('help').textContent = TABS[n][1];
-  $('add').hidden = n !== 'schedule'; $('photo').hidden = n !== 'profile'; $('previewbox').hidden = n === 'schedule';
+  $('add').hidden = $('calbox').hidden = n !== 'schedule'; $('photo').hidden = n !== 'profile'; $('previewbox').hidden = n === 'schedule';
   $('raw').open = n !== 'schedule'; $('raw').classList.toggle('only', n !== 'schedule');
   resetForm(); paint();
 }
 function change(text) { const d = docs[cur]; d.text = text; store.set('draft-' + cur, dirty(cur) ? { text, base: d.base } : null); paint(); }
+
+/* 달력: 날짜를 누르면 아래에 그날 일정이 뜨고, 입력칸의 날짜도 채워짐 */
+const events = () => C.parseSchedule(docs.schedule?.text || '').events;
+const cal = C.calendar({
+  get: events, anyDay: true,
+  item: e => `<li class="ev${e.date < C.today() ? ' old' : ''}"><div><div class="t">${C.dateText(e.date)} ${C.timeText(e)}</div><b>${C.icon(e.kind)}${C.esc(e.title)}</b><div class="t">${e.kind}${e.place ? ', ' : ''}${C.esc(e.place)}</div><div class="t with">${C.esc(e.members)}</div>${e.link ? `<div class="t">${C.esc(e.link)}</div>` : ''}</div><div class="do">${[['edit', '수정'], ['copy', '복사'], ['del', '삭제']].map(([a, l]) => `<button type="button" data-a="${a}" data-i="${index(e)}">${l}</button>`).join('')}</div></li>`,
+  foot: (d, list) => list.length < C.MAX ? `<li><button type="button" class="btn" data-new="${d}">이 날에 일정 추가</button></li>` : `<li class="empty">하루 최대 ${C.MAX}개를 모두 채웠어요.</li>`,
+  onPick: d => { if (d && editing == null) { $('date').value = d; $('date').setCustomValidity(''); } },
+});
+// 같은 내용의 일정이 있어도 헷갈리지 않게 순번으로 찾기
+function index(e) { const k = JSON.stringify(e); return events().findIndex(x => JSON.stringify(x) === k); }
 
 /* 화면 */
 function paintTabs() { $('tabs').innerHTML = Object.entries(TABS).map(([n, [t]]) => `<button data-n="${n}" aria-pressed="${n === cur}">${t}${dirty(n) ? ' •' : ''}</button>`).join(''); }
 function paint() {
   paintTabs(); const t = docs[cur].text, d = dirty(cur);
   if (cur === 'schedule') {
-    const ev = C.parseSchedule(t).events, now = C.today();
-    const view = [...ev.filter(e => e.date >= now), ...ev.filter(e => e.date < now).reverse()];
-    $('events').innerHTML = view.map(e => { const i = ev.indexOf(e); return `<li class="${e.date < now ? 'old' : ''}"><div><div class="t">${e.date.slice(0, 4)}년 ${C.dateText(e.date)} ${C.timeText(e)}</div><b>${C.icon(e.kind)}${C.esc(e.title)}</b><div class="t">${C.esc(e.place)}</div><div class="t">${C.esc(e.members)}</div></div><div><button type="button" data-a="edit" data-i="${i}">수정</button><button type="button" data-a="copy" data-i="${i}">복사</button><button type="button" data-a="del" data-i="${i}">삭제</button></div></li>`; }).join('') || '<li class="t">아직 일정이 없어요.</li>';
+    const ev = C.parseSchedule(t).events;
+    cal.draw();
     for (const [id, k] of [['places', 'place'], ['lineups', 'members']]) $(id).innerHTML = [...new Set(ev.map(e => e[k]).filter(Boolean))].map(p => `<option value="${C.esc(p)}">`).join('');
   } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
   else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: C.videosHTML, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
@@ -73,7 +83,11 @@ const two = n => String(n).padStart(2, '0');
 const opts = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${two(i * step)}">${two(i * step)}${unit}</option>`).join('');
 for (const k of ['time', 'end']) {
   $(k + 'H').innerHTML = '<option value="">없음</option>' + opts(25, 1, '시'); $(k + 'M').innerHTML = opts(12, 5, '분');
-  $(k + 'H').onchange = syncTime;
+  for (const p of ['H', 'M']) $(k + p).onchange = () => {
+    if (k === 'end') endTouched = true;
+    else if (!endTouched) { $('endH').value = $('timeH').value; $('endM').value = $('timeM').value; } // 끝나는 시간을 건드리기 전에는 시작 시간을 따라감
+    syncTime();
+  };
 }
 // 시를 안 고르면 분도 잠그고, 24시는 24:00만 허용. 끝나는 시간만 있으면 시작 시간을 요구
 function syncTime() {
@@ -92,7 +106,8 @@ const F = ['date', 'time', 'end', 'title', 'place', 'members', 'link'];
 $('kinds').insertAdjacentHTML('beforeend', C.KINDS.map(k => `<label><input type="radio" name="kind" value="${k}">${C.icon(k)}${k}</label>`).join(''));
 const setKind = k => $('add').elements.kind.value = k;
 $('date').oninput = () => $('date').setCustomValidity('');
-function resetForm() { editing = null; F.forEach(k => fill(k, k === 'time' ? '20:00' : '')); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
+let endTouched = false;
+function resetForm() { editing = null; endTouched = false; F.forEach(k => fill(k, isTime(k) ? '20:00' : '')); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
 $('cancel').onclick = resetForm;
 $('add').onsubmit = e => {
   e.preventDefault();
@@ -102,17 +117,19 @@ $('add').onsubmit = e => {
     $('date').setCustomValidity(`이 날은 이미 ${C.MAX}개가 있어요. 하루 최대 ${C.MAX}개까지 넣을 수 있어요.`); return $('date').reportValidity();
   }
   if (editing != null) s.events[editing] = v; else s.events.push(v);
-  resetForm(); change($('text').value = C.writeSchedule(s));
+  if (v.end === v.time) v.end = ''; // 끝나는 시간을 안 바꿨으면 시작 시간만 표시
+  resetForm(); change($('text').value = C.writeSchedule(s)); cal.show(v.date); $('calbox').scrollIntoView();
 };
-$('events').onclick = e => {
+$('gigs').addEventListener('click', e => {
+  if (e.target.dataset.new) { resetForm(); $('date').value = e.target.dataset.new; $('add').scrollIntoView(); return $('title').focus({ preventScroll: true }); }
   const { a, i } = e.target.dataset; if (!a) return;
   const s = C.parseSchedule(docs.schedule.text);
   if (a === 'del') { s.events.splice(i, 1); resetForm(); return change($('text').value = C.writeSchedule(s)); }
-  F.forEach(k => fill(k, s.events[i][k])); setKind(s.events[i].kind); $('date').setCustomValidity('');
+  endTouched = true; F.forEach(k => fill(k, s.events[i][k])); setKind(s.events[i].kind); $('date').setCustomValidity('');
   editing = a === 'edit' ? +i : null; if (a === 'copy') $('date').value = '';
   $('addname').textContent = a === 'edit' ? '일정 수정' : '일정 추가'; $('addbtn').textContent = a === 'edit' ? '수정 반영' : '목록에 넣기'; $('cancel').hidden = false;
   $('add').scrollIntoView({ block: 'start' }); $('date').focus({ preventScroll: true });
-};
+});
 $('text').oninput = () => { if (editing != null) resetForm(); change($('text').value); };
 
 /* 저장 */
