@@ -14,10 +14,10 @@ export const dday = d => Math.round((utc(d) - utc(today())) / 864e5);
 export const ddayText = d => { const n = dday(d); return n === 0 ? 'D-Day' : n > 0 ? `D-${n}` : ''; };
 export const dateText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${'일월화수목금토'[new Date(utc(d)).getUTCDay()]}`;
 
-/* 일정: - 2026-12-31 20:00-22:00 | 긱 | 제목 | 장소 | w/ 연주자 | 링크   (종류를 빼면 긱) */
+/* 일정: - 2026-12-31 20:00-22:00 | 연주 | 제목 | 장소 | w/ 연주자 | 링크   (종류를 빼면 연주) */
 export const MAX = 3; // 하루 최대 공연 수
 const ICON = {
-  긱: '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>',
+  연주: '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>',
   웨딩: '<g fill="none" stroke="currentColor" stroke-width="2.8"><circle cx="8" cy="15.5" r="6.2"/><circle cx="16" cy="15.5" r="6.2"/></g><path d="M8 7.5 4.5 3 6.5.5h3l2 2.5z"/>',
   행사: '<path d="M3 1h3v22H3zM7.5 2.5H22L17.5 8.5 22 14.5H7.5z"/>',
   외부일정: '<rect x="3" y="3" width="18" height="18" rx="2.5"/>',
@@ -35,7 +35,9 @@ export function parseSchedule(text) {
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(EVENT);
     if (!m || !realDate(m[1])) { if (line.trim()) rest.push(line); continue; }
-    const cells = m[4].split('|').map(s => s.trim()), kind = KINDS.includes(cells[0]) ? cells.shift() : KINDS[0];
+    const cells = m[4].split('|').map(s => s.trim());
+    if (cells[0] === '긱') cells[0] = KINDS[0]; // 예전 이름
+    const kind = KINDS.includes(cells[0]) ? cells.shift() : KINDS[0];
     const [title = '', place = '', ...more] = cells, url = s => /^https?:\/\//i.test(s);
     events.push({ date: m[1], time: hhmm(m[2]), end: hhmm(m[3]), kind, title, place, members: more.filter(s => s && !url(s)).join(', '), link: more.find(url) || '' });
   }
@@ -47,9 +49,12 @@ export function writeSchedule({ events, rest }) {
     `- ${e.date}${e.time ? ' ' + e.time + (e.end ? '-' + e.end : '') : ''} | ${[e.kind, cell(e.title), cell(e.place), ...[cell(e.members), (e.link || '').trim().replace(/\|/g, '%7C')].filter(Boolean)].join(' | ')}`.replace(/( \| ?)+$/, ''));
   return [...rest, ...rows].join('\n') + '\n';
 }
+// 장소 앞에 @ 붙이기 (직접 @를 적었어도 하나만)
+export const placeText = e => e.place ? '@ ' + e.place.replace(/^@\s*/, '') : '';
+export const whatText = e => [e.title && e.kind, placeText(e)].filter(Boolean).join(' ');
 export const eventHTML = e => `<li class="gig">
   <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
-  <b>${icon(e.kind)}${esc(e.title)}</b><span class="at">${e.kind}${e.place ? ', ' : ''}${esc(e.place)}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
+  <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
 
 /* 달력과 그 아래 목록. 홈페이지와 관리 페이지가 같은 id로 함께 씁니다.
    get: 일정 배열, item: 한 건을 그리는 함수, foot: 날짜를 골랐을 때 덧붙일 내용, anyDay: 빈 날도 누를 수 있음 */
@@ -71,7 +76,7 @@ export function calendar({ get, item, foot = () => '', anyDay = false, onPick = 
     $('listname').textContent = day ? dateText(day) : showPast ? '지난 공연' : '다가오는 공연';
     $('toggle').textContent = day ? '전체 보기' : showPast ? '다가오는 공연' : past.length ? '지난 공연' : '';
     $('gigs').innerHTML = (list.slice(0, day ? 99 : limit).map(item).join('') || `<li class="empty">${day ? '이 날은 일정이 없어요.' : '예정된 공연이 없어요.'}</li>`)
-      + (!day && list.length > limit ? `<li><button type="button" class="btn" data-more>${list.length - limit}개 더 보기</button></li>` : '') + (day ? foot(day, list) : '');
+      + (!day && list.length > 3 ? `<li class="fold2">${list.length > limit ? `<button type="button" class="btn" data-more>${list.length - limit}개 더 보기</button>` : ''}${limit > 3 ? '<button type="button" class="btn" data-less>접기</button>' : ''}</li>` : '') + (day ? foot(day, list) : '');
   }
   const move = k => { const [y, m] = ym.split('-').map(Number); ym = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); draw();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('grid').animate([{ transform: `translateX(${k * 36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
@@ -88,7 +93,8 @@ export function calendar({ get, item, foot = () => '', anyDay = false, onPick = 
   $('prev').onclick = () => move(-1); $('nextm').onclick = () => move(1);
   $('grid').onclick = e => { const d = e.target.closest('button')?.dataset.d; if (!d) return; day = day === d ? null : d; draw(); $('grid').querySelector(`[data-d="${d}"]`)?.focus({ preventScroll: true }); onPick(day); };
   $('toggle').onclick = () => { if (day) day = null; else showPast = !showPast; limit = 3; draw(); };
-  $('gigs').addEventListener('click', e => { if ('more' in e.target.dataset) { limit += 20; draw(); } });
+  $('gigs').addEventListener('click', e => { if ('more' in e.target.dataset) { limit += 20; draw(); }
+    if ('less' in e.target.dataset) { limit = 3; draw(); $('listname').scrollIntoView({ block: 'center' }); } });
   return { draw, show(d) { day = d; ym = d.slice(0, 7); draw(); } };
 }
 

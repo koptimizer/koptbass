@@ -23,7 +23,7 @@ put('links', 'linkList', C.linksHTML, '준비 중입니다.');
 /* 일정 */
 load('schedule').then(t => {
   const all = C.parseSchedule(t).events, e = all.find(x => x.date >= C.today() && x.kind !== '외부일정'); // 외부일정은 공연이 아니라서 맨 위 띠에는 안 나옴
-  if (e) { $('next').hidden = false; $('next').innerHTML = `<span class="d">${C.ddayText(e.date)}</span>다음 공연, ${C.dateText(e.date)} ${C.timeText(e)}<b>${C.esc(e.title)}</b>${C.esc(e.place)}${e.members ? `<span class="w">${C.esc(e.members)}</span>` : ''}`; }
+  if (e) { $('next').hidden = false; $('next').innerHTML = `<span class="d">${C.ddayText(e.date)}</span>다음 공연, ${C.dateText(e.date)} ${C.timeText(e)}<b>${C.esc(e.title)}</b>${C.esc(C.placeText(e))}${e.members ? `<span class="w">${C.esc(e.members)}</span>` : ''}`; }
   C.calendar({ get: () => all, item: C.eventHTML }).draw();
 }).catch(() => $('gigs').innerHTML = `<li>${fail}</li>`);
 

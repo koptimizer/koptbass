@@ -1,7 +1,7 @@
 import * as C from '../content.js';
 const $ = id => document.getElementById(id);
 const TABS = {
-  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 긱, 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 긱 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
+  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 연주, 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 연주 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
   photos: ['사진', '한 줄에 하나씩: - images/파일.jpg | 80%\n위에서부터 차례로 나옵니다. 숫자는 사진의 어느 높이를 보여줄지로, 0%가 맨 위예요.'],
   profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
   career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
@@ -56,7 +56,7 @@ function change(text) { const d = docs[cur]; d.text = text; store.set('draft-' +
 const events = () => C.parseSchedule(docs.schedule?.text || '').events;
 const cal = C.calendar({
   get: events, anyDay: true,
-  item: e => `<li class="ev${e.date < C.today() ? ' old' : ''}"><div><div class="t">${C.dateText(e.date)} ${C.timeText(e)}</div><b>${C.icon(e.kind)}${C.esc(e.title)}</b><div class="t">${e.kind}${e.place ? ', ' : ''}${C.esc(e.place)}</div><div class="t with">${C.esc(e.members)}</div>${e.link ? `<div class="t">${C.esc(e.link)}</div>` : ''}</div><div class="do">${[['edit', '수정'], ['copy', '복사'], ['del', '삭제']].map(([a, l]) => `<button type="button" data-a="${a}" data-i="${index(e)}">${l}</button>`).join('')}</div></li>`,
+  item: e => `<li class="ev${e.date < C.today() ? ' old' : ''}"><div><div class="t">${C.dateText(e.date)} ${C.timeText(e)}</div><b>${C.icon(e.kind)}${C.esc(e.title || e.kind)}</b><div class="t">${C.esc(C.whatText(e))}</div><div class="t with">${C.esc(e.members)}</div>${e.link ? `<div class="t">${C.esc(e.link)}</div>` : ''}</div><div class="do">${[['edit', '수정'], ['copy', '복사'], ['del', '삭제']].map(([a, l]) => `<button type="button" data-a="${a}" data-i="${index(e)}">${l}</button>`).join('')}</div></li>`,
   foot: (d, list) => list.length < C.MAX ? `<li><button type="button" class="btn" data-new="${d}">이 날에 일정 추가</button></li>` : `<li class="empty">하루 최대 ${C.MAX}개를 모두 채웠어요.</li>`,
   onPick: d => { if (d && editing == null) { $('date').value = d; $('date').setCustomValidity(''); } },
 });
@@ -112,7 +112,10 @@ function fill(k, v) {
 }
 const F = ['date', 'time', 'end', 'title', 'place', 'members', 'link'];
 $('kinds').insertAdjacentHTML('beforeend', C.KINDS.map(k => `<label><input type="radio" name="kind" value="${k}">${C.icon(k)}${k}</label>`).join(''));
-const setKind = k => $('add').elements.kind.value = k;
+// 외부일정은 이름 없이도 등록 가능
+const needTitle = () => { $('title').required = $('add').elements.kind.value !== '외부일정'; };
+const setKind = k => { $('add').elements.kind.value = k; needTitle(); };
+$('kinds').onchange = needTitle;
 $('date').oninput = () => $('date').setCustomValidity('');
 let endTouched = false;
 function resetForm() { editing = null; endTouched = false; F.forEach(k => fill(k, isTime(k) ? '20:00' : '')); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
