@@ -87,8 +87,9 @@ export function parseProfile(text) {
   return o;
 }
 export const profileHTML = p => `<h1>${esc(p.name)}<small>${esc(p.alias)}</small></h1><p class="role">${esc(p.role)}</p>`;
-/* 메인 사진: 한 줄에 하나씩 - images/파일.jpg */
-export const parsePhotos = t => t.split(/\r?\n/).map(l => l.match(/^\s*[-*]\s+(\S+)/)?.[1]).filter(Boolean);
+/* 메인 사진: 한 줄에 하나씩 - images/파일.jpg | 80%   (뒤의 숫자는 보여줄 높이: 0% 맨 위, 100% 맨 아래) */
+export const parsePhotos = t => t.split(/\r?\n/).map(l => l.match(/^\s*[-*]\s+([^\s|]+)(?:\s*\|\s*(\d{1,3}))?/)).filter(Boolean).map(m => ({ path: m[1], pos: Math.min(100, +(m[2] || 0)) }));
+export const writePhotos = a => a.map(p => `- ${p.path}${p.pos ? ` | ${p.pos}%` : ''}\n`).join('');
 export const photoURL = p => new URL(safe(p), import.meta.url).href;
 export const bioHTML = p => md(p.bio);
 
@@ -134,6 +135,7 @@ export const linksHTML = t => t.split(/\r?\n/).map(l => {
 export function wire(root) {
   root.addEventListener('click', async ev => {
     const v = ev.target.closest('[data-yt]'), c = ev.target.closest('[data-copy]');
+    if (v) v.closest('.video').classList.add('playing');
     if (v) v.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.dataset.yt}?autoplay=1&playsinline=1" title="연주 영상" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     if (c) {
       const s = c.querySelector('span');

@@ -2,7 +2,7 @@ import * as C from '../content.js';
 const $ = id => document.getElementById(id);
 const TABS = {
   schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 긱, 웨딩, 행사 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 긱 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
-  photos: ['사진', '한 줄에 하나씩: - images/파일.jpg\n위에서부터 차례로 나옵니다.'],
+  photos: ['사진', '한 줄에 하나씩: - images/파일.jpg | 80%\n위에서부터 차례로 나옵니다. 숫자는 사진의 어느 높이를 보여줄지로, 0%가 맨 위예요.'],
   profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
   career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
   albums: ['음반', '## 앨범 제목\n아티스트, 참여 내용\n[Spotify](https://주소) [YouTube](https://주소)\n![](커버 이미지 주소)\n커버 줄을 빼면 유튜브 영상의 썸네일을 씁니다.'],
@@ -77,9 +77,9 @@ function paint() {
     for (const [id, k] of [['places', 'place'], ['lineups', 'members']]) $(id).innerHTML = [...new Set(ev.map(e => e[k]).filter(Boolean))].map(p => `<option value="${C.esc(p)}">`).join('');
   } else if (cur === 'photos') {
     const a = C.parsePhotos(t);
-    $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p))}" alt="사진 ${i + 1}"><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div></li>`).join('');
+    $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p.path))}" alt="사진 ${i + 1}" style="object-position:50% ${p.pos}%"><label>보이는 높이<input type="range" min="0" max="100" step="5" value="${p.pos}" data-pos="${i}"></label><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div></li>`).join('');
   } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
-  else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: C.videosHTML, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
+  else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: x => `<div class="videos">${C.videosHTML(x)}</div>`, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
   const full = cur === 'schedule' && C.crowded(C.parseSchedule(t).events);
   $('save').disabled = !d || busy || !!full; $('undo').hidden = !d;
   $('save').textContent = docs[cur].moved && conn ? '덮어쓰기' : '저장';
@@ -178,8 +178,11 @@ $('thumbs').onclick = e => {
   const { m, i } = e.target.dataset; if (!m || busy) return;
   const a = C.parsePhotos(docs.photos.text), n = +i, [p] = a.splice(n, 1);
   if (m !== 'del') a.splice(n + (m === 'up' ? -1 : 1), 0, p);
-  change($('text').value = a.map(x => `- ${x}\n`).join(''));
+  change($('text').value = C.writePhotos(a));
 };
+// 밀대를 움직이는 동안에는 사진만 움직이고, 놓으면 기록
+$('thumbs').oninput = e => { const { pos } = e.target.dataset; if (pos) e.target.closest('li').querySelector('img').style.objectPosition = `50% ${e.target.value}%`; };
+$('thumbs').onchange = e => { const { pos } = e.target.dataset; if (!pos || busy) return; const a = C.parsePhotos(docs.photos.text); a[+pos].pos = +e.target.value; change($('text').value = C.writePhotos(a)); };
 
 /* 연결 */
 const guess = () => { const h = location.hostname; if (!h.endsWith('.github.io')) return ''; const p = location.pathname.split('/')[1]; return `${h.split('.')[0]}/${p && p !== 'admin' ? p : h}`; };

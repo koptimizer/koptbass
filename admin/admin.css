@@ -24,3 +24,5 @@ fieldset{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:r
 #add{scroll-margin-top:70px}#calbox{scroll-margin-top:70px}#gigs .t.with{color:var(--ink)}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:22px}.thumbs img{width:100%;aspect-ratio:1/1.02;object-fit:cover;object-position:50% 0;border-radius:10px;background:var(--deep)}
 .thumbs div{display:flex;justify-content:space-between}.thumbs button{min-width:44px;min-height:44px;color:var(--soft)}.thumbs button:disabled{opacity:.3}
+.thumbs label{margin:6px 0 0;font-size:14px;font-weight:400;color:var(--soft)}.thumbs input{padding:0;margin:0;min-height:34px;accent-color:var(--wood);background:none;border:0}
+#preview .videos{grid-template-columns:repeat(2,minmax(0,1fr))}

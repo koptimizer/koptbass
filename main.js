@@ -6,10 +6,12 @@ const put = (name, id, html, empty) => load(name).then(t => $(id).innerHTML = ht
 
 $('yr').textContent = C.today().slice(0, 4);
 C.wire(document);
+$('videoList').addEventListener('click', e => { if (e.target.matches('.morev')) { $('videoList').classList.add('all'); e.target.remove(); } });
 load('profile').then(t => { const p = C.parseProfile(t); $('profile').innerHTML = C.profileHTML(p); $('bio').innerHTML = C.bioHTML(p); }, () => {});
 put('career', 'careerList', C.careerHTML, '준비 중입니다.');
 put('albums', 'albumList', C.albumsHTML, '음반 소식을 준비하고 있어요.');
-put('videos', 'videoList', C.videosHTML, '연주 영상은 <a href="https://www.youtube.com/@koptbass" target="_blank" rel="noopener">유튜브 채널</a>에서 볼 수 있어요.');
+const FIRST = 6; // 처음에 보여 줄 영상 수
+put('videos', 'videoList', t => { const h = C.videosHTML(t), n = h.split('<article').length - 1 - FIRST; return h && h + (n > 0 ? `<button class="btn morev">${n}개 더 보기</button>` : ''); }, '연주 영상은 <a href="https://www.youtube.com/@koptbass" target="_blank" rel="noopener">유튜브 채널</a>에서 볼 수 있어요.');
 put('links', 'linkList', C.linksHTML, '준비 중입니다.');
 
 /* 일정 */
@@ -45,21 +47,24 @@ const COUNTER = 'https://abacus.jasoncameron.dev', SPACE = 'vd5bde16112cbb4a7', 
   $('visits').textContent = `Today ${now.toLocaleString()} | Total ${(total + START).toLocaleString()}`;
 })().catch(() => {}); // 서비스가 멈추면 숫자만 숨김
 
-/* 메인 사진: 3초마다 넘기고, 옆으로 밀거나 점을 눌러도 넘어감 */
+/* 메인 사진: 3초마다 넘기고, 옆으로 밀거나 점을 눌러도 넘어감.
+   기기에서 '동작 줄이기'를 켠 경우에는 서서히 바뀌는 효과 없이 바로 바뀜 (site.css) */
 load('photos').then(t => {
-  const list = C.parsePhotos(t).map(C.photoURL), box = $('shots'), first = box.firstElementChild;
+  const photos = C.parsePhotos(t), list = photos.map(p => C.photoURL(p.path)), box = $('shots'), first = box.firstElementChild;
   if (!list.length) return;
   if (first.src !== list[0]) first.src = list[0];
+  first.style.objectPosition = `50% ${photos[0].pos}%`;
   if (list.length < 2) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)'), shots = [first];
+  const shots = [first];
   let cur = 0, timer, x0 = null;
-  const wait = () => { clearTimeout(timer); if (!still.matches) timer = setTimeout(() => document.hidden ? wait() : go(cur + 1), 3000); };
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => document.hidden ? wait() : go(cur + 1), 3000); };
   async function go(n, step = 1) {
     clearTimeout(timer);
     // 아직 안 받은 사진은 다 받은 뒤에 넘기고, 열리지 않는 사진은 건너뜀
     for (let tries = 0; tries < list.length; tries++, n += step) {
       n = (n + list.length) % list.length;
       const im = shots[n] ??= Object.assign(new Image(), { src: list[n], alt: '고광종', draggable: false });
+      im.style.objectPosition = `50% ${photos[n].pos}%`;
       try { await im.decode(); } catch { continue; }
       if (!im.isConnected) { box.append(im); im.offsetWidth; }
       shots.forEach((s, i) => { s.classList.toggle('on', i === n); s.ariaHidden = i !== n; });
@@ -73,5 +78,5 @@ load('photos').then(t => {
   box.onpointerdown = e => { x0 = e.clientX; };
   addEventListener('pointerup', e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) go(cur - Math.sign(d), -Math.sign(d)); });
   addEventListener('pointercancel', () => { x0 = null; });
-  document.readyState === 'complete' ? wait() : addEventListener('load', wait);
+  wait();
 }).catch(() => {});
