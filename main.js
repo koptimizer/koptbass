@@ -1,4 +1,4 @@
-import * as C from './content.js?v=261229193823';
+import * as C from './content.js?v=261229194047';
 const $ = id => document.getElementById(id);
 const load = async n => { const r = await fetch(`content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const fail = '<p class="empty">내용을 불러오지 못했어요. 새로고침해 주세요.</p>';
