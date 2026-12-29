@@ -72,7 +72,18 @@ export function calendar({ get, item, foot = () => '', anyDay = false, onPick = 
     $('gigs').innerHTML = (list.slice(0, day ? 99 : limit).map(item).join('') || `<li class="empty">${day ? '이 날은 일정이 없어요.' : '예정된 공연이 없어요.'}</li>`)
       + (!day && list.length > limit ? `<li><button type="button" class="btn" data-more>${list.length - limit}개 더 보기</button></li>` : '') + (day ? foot(day, list) : '');
   }
-  const move = k => { const [y, m] = ym.split('-').map(Number); ym = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); draw(); };
+  const move = k => { const [y, m] = ym.split('-').map(Number); ym = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); draw();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('grid').animate([{ transform: `translateX(${k * 36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  };
+  // 옆으로 밀어서 달 넘기기. 밀고 난 직후의 클릭은 날짜 선택으로 치지 않음
+  const box = $('grid').parentElement; let from = null, swiped = false;
+  box.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY]; swiped = false; });
+  addEventListener('pointerup', e => {
+    if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; move(dx < 0 ? 1 : -1); }
+  });
+  addEventListener('pointercancel', () => { from = null; });
+  box.addEventListener('click', e => { if (swiped) { swiped = false; e.stopPropagation(); } }, true);
   $('prev').onclick = () => move(-1); $('nextm').onclick = () => move(1);
   $('grid').onclick = e => { const d = e.target.closest('button')?.dataset.d; if (!d) return; day = day === d ? null : d; draw(); $('grid').querySelector(`[data-d="${d}"]`)?.focus({ preventScroll: true }); onPick(day); };
   $('toggle').onclick = () => { if (day) day = null; else showPast = !showPast; limit = 3; draw(); };

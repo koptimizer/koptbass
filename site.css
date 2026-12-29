@@ -30,7 +30,7 @@ main section:nth-of-type(even){background:var(--deep)}
 .next b{display:block;font:400 25px/1.2 var(--display);margin-top:2px}
 .next .d{float:right;font:400 40px/1.1 var(--display);margin-left:12px}
 
-.cal{background:var(--deep);border-radius:14px;padding:10px 10px 14px}
+.cal{overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--deep);border-radius:14px;padding:10px 10px 14px}
 .cal .bar{display:flex;align-items:center;justify-content:space-between}
 .cal .bar button{width:48px;height:48px;font-size:24px}.cal .bar strong{font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
