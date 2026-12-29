@@ -41,8 +41,8 @@ main section:nth-of-type(even){background:var(--deep)}
 .grid button.now{box-shadow:inset 0 0 0 2px var(--line)}
 .grid button.sel{background:var(--ink);color:#182515}
 .grid button span{display:flex;gap:2px;height:14px;margin-top:2px}.grid .k{width:13px;height:13px}
-.k{fill:currentColor;flex:none}.k0{color:#f08a52}.k1{color:#f7dfa0}.k2{color:#9fd18b}.k3{color:#a9aca8}
-.sel .k0{color:#b0480f}.sel .k1{color:#7d5a00}.sel .k2{color:#2f6b1f}.sel .k3{color:#6d706c}
+.k{fill:currentColor;flex:none}.k0{color:#ff5148}.k1{color:#f7a03c}.k2{color:#f7dfa0}.k3{color:#9fd18b}.k4{color:#a9aca8}
+.sel .k0{color:#c8141c}.sel .k1{color:#c96a00}.sel .k2{color:#7d5a00}.sel .k3{color:#2f6b1f}.sel .k4{color:#6d706c}
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:12px 0 0;font-size:14px;color:var(--soft)}.legend span{display:flex;align-items:center;gap:6px}.legend .k{width:15px;height:15px}
 .listhead{display:flex;justify-content:space-between;align-items:center;margin:22px 0 4px;min-height:44px}
 .listhead button{padding:10px 0;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}

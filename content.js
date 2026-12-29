@@ -14,15 +14,18 @@ export const dday = d => Math.round((utc(d) - utc(today())) / 864e5);
 export const ddayText = d => { const n = dday(d); return n === 0 ? 'D-Day' : n > 0 ? `D-${n}` : ''; };
 export const dateText = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${'일월화수목금토'[new Date(utc(d)).getUTCDay()]}`;
 
-/* 일정: - 2026-12-31 20:00-22:00 | 연주 | 제목 | 장소 | w/ 연주자 | 링크   (종류를 빼면 연주) */
+/* 일정: - 2026-12-31 20:00-22:00 | 연주(리더) | 제목 | 장소 | w/ 연주자 | 링크   (종류를 빼면 연주(사이드맨)) */
 export const MAX = 3; // 하루 최대 공연 수
+const NOTE = '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>';
 const ICON = {
-  연주: '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>',
+  '연주(리더)': NOTE,
+  '연주(사이드맨)': NOTE,
   웨딩: '<g fill="none" stroke="currentColor" stroke-width="2.8"><circle cx="8" cy="15.5" r="6.2"/><circle cx="16" cy="15.5" r="6.2"/></g><path d="M8 7.5 4.5 3 6.5.5h3l2 2.5z"/>',
   행사: '<path d="M3 1h3v22H3zM7.5 2.5H22L17.5 8.5 22 14.5H7.5z"/>',
   외부일정: '<rect x="3" y="3" width="18" height="18" rx="2.5"/>',
 };
 export const KINDS = Object.keys(ICON);
+export const USUAL = '연주(사이드맨)'; // 종류를 안 고르면 이것
 export const icon = k => `<svg class="k k${KINDS.indexOf(k)}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 export const crowded = events => events.find(e => events.filter(x => x.date === e.date).length > MAX)?.date;
 const EVENT = /^\s*[-*]\s*(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*[-~–]\s*(\d{1,2}:\d{2}))?)?\s*\|(.*)$/;
@@ -36,8 +39,8 @@ export function parseSchedule(text) {
     const m = line.match(EVENT);
     if (!m || !realDate(m[1])) { if (line.trim()) rest.push(line); continue; }
     const cells = m[4].split('|').map(s => s.trim());
-    if (cells[0] === '긱') cells[0] = KINDS[0]; // 예전 이름
-    const kind = KINDS.includes(cells[0]) ? cells.shift() : KINDS[0];
+    if (cells[0] === '긱' || cells[0] === '연주') cells[0] = USUAL; // 예전 이름
+    const kind = KINDS.includes(cells[0]) ? cells.shift() : USUAL;
     const [title = '', place = '', ...more] = cells, url = s => /^https?:\/\//i.test(s);
     events.push({ date: m[1], time: hhmm(m[2]), end: hhmm(m[3]), kind, title, place, members: more.filter(s => s && !url(s)).join(', '), link: more.find(url) || '' });
   }

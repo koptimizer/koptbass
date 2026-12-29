@@ -1,7 +1,7 @@
-import * as C from '../content.js?v=261229192822';
+import * as C from '../content.js?v=261229193505';
 const $ = id => document.getElementById(id);
 const TABS = {
-  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 연주, 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 연주 | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
+  schedule: ['일정', '한 줄에 하나씩: - 날짜 시작-끝 | 종류 | 공연 이름 | 장소 | w/ 연주자 | 링크\n종류는 연주(리더), 연주(사이드맨), 웨딩, 행사, 외부일정 중 하나이고, 예: - 2026-12-31 20:00-22:00 | 연주(리더) | 공연 이름 | 장소\n시간, 연주자, 링크는 빼도 됩니다. 하루 최대 3개까지 넣을 수 있어요.'],
   photos: ['사진', '한 줄에 하나씩: - images/파일.jpg | 80%\n위에서부터 차례로 나옵니다. 숫자는 사진의 어느 높이를 보여줄지로, 0%가 맨 위예요.'],
   profile: ['소개', '--- 사이에는 이름(name), 활동명(alias), 한 줄 소개(role)를 적고, 그 아래에 소개글을 적습니다.'],
   career: ['약력', '## 2026 처럼 연도를 적고, 그 아래에 - 로 항목을 적습니다.'],
@@ -118,7 +118,7 @@ const setKind = k => { $('add').elements.kind.value = k; needTitle(); };
 $('kinds').onchange = needTitle;
 $('date').oninput = () => $('date').setCustomValidity('');
 let endTouched = false;
-function resetForm() { editing = null; endTouched = false; F.forEach(k => fill(k, isTime(k) ? '20:00' : '')); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
+function resetForm() { editing = null; endTouched = false; F.forEach(k => fill(k, isTime(k) ? '20:00' : '')); setKind(C.USUAL); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
 $('cancel').onclick = resetForm;
 $('add').onsubmit = e => {
   e.preventDefault();
