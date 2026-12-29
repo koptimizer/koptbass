@@ -8,9 +8,9 @@
 <form id="setup" hidden>
  <h2>GitHub 연결</h2>
  <p>이 기기에서 처음 한 번만 하면 됩니다.</p>
- <ol><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 엽니다.</li>
+ <ol><li><a href="https://github.com/settings/personal-access-tokens/new?name=homepage-admin&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 엽니다. 필요한 권한이 미리 선택되어 있습니다.</li>
  <li>Repository access에서 <b>Only select repositories</b>를 고르고 홈페이지 저장소 하나만 선택합니다.</li>
- <li>Permissions에서 <b>Contents</b>를 <b>Read and write</b>로 바꿉니다.</li><li>만들어진 토큰을 아래에 붙여 넣습니다.</li></ol>
+ <li>Permissions에 <b>Contents: Read and write</b>가 있는지 확인합니다. 없으면 <b>Add permissions</b>를 눌러 Contents를 추가하고, 옆의 Read-only를 바꿉니다.</li><li>맨 아래 <b>Generate token</b>을 누릅니다.</li><li>만들어진 토큰을 아래에 붙여 넣습니다.</li></ol>
  <label>저장소 (아이디/저장소 이름)<input id="repo" placeholder="myid/myid.github.io" autocapitalize="off" autocomplete="off" required></label>
  <label>토큰<input id="token" type="password" autocomplete="off" required></label>
  <p class="hint">토큰은 이 브라우저에만 저장됩니다. 공용 컴퓨터에서는 쓰고 난 뒤 연결을 끊어 주세요.</p>
