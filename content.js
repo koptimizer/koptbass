@@ -20,6 +20,7 @@ const ICON = {
   긱: '<path d="M8 2.5 21 0v16.2a4 3.4 0 1 1-3-3.3V6.2L11 7.6v11.6a4 3.4 0 1 1-3-3.3z"/>',
   웨딩: '<g fill="none" stroke="currentColor" stroke-width="2.8"><circle cx="8" cy="15.5" r="6.2"/><circle cx="16" cy="15.5" r="6.2"/></g><path d="M8 7.5 4.5 3 6.5.5h3l2 2.5z"/>',
   행사: '<path d="M3 1h3v22H3zM7.5 2.5H22L17.5 8.5 22 14.5H7.5z"/>',
+  외부일정: '<rect x="3" y="3" width="18" height="18" rx="2.5"/>',
 };
 export const KINDS = Object.keys(ICON);
 export const icon = k => `<svg class="k k${KINDS.indexOf(k)}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
