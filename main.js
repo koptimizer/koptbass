@@ -1,4 +1,4 @@
-import * as C from './content.js?v=261229194047';
+import * as C from './content.js?v=261229195521';
 const $ = id => document.getElementById(id);
 const load = async n => { const r = await fetch(`content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const fail = '<p class="empty">내용을 불러오지 못했어요. 새로고침해 주세요.</p>';
@@ -36,7 +36,7 @@ document.querySelectorAll('main section').forEach(s => io.observe(s));
 $('videoList').closest('details').addEventListener('toggle', e => {
   if (!e.target.open) stopVideos(e.target.querySelectorAll('iframe'));
 });
-nav.forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.hash + ' .fold'); if (d) d.open = true; }));
+nav.forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.hash + ' .fold:not(.press)'); if (d) d.open = true; }));
 
 /* 방문자 수: 무료 카운터 서비스(Abacus)에 숫자만 저장. 같은 브라우저는 하루에 한 번만 셈 */
 const COUNTER = 'https://abacus.jasoncameron.dev', SPACE = 'vd5bde16112cbb4a7', START = 0; // START: 예전 방문자 수를 더하고 싶을 때
@@ -56,6 +56,9 @@ const COUNTER = 'https://abacus.jasoncameron.dev', SPACE = 'vd5bde16112cbb4a7', 
 /* 메인 사진: 3초마다 넘기고, 옆으로 밀거나 점을 눌러도 넘어감.
    기기에서 '동작 줄이기'를 켠 경우에는 서서히 바뀌는 효과 없이 바로 바뀜 (site.css) */
 load('photos').then(t => {
+  // 포스터용 사진: 처음 펼칠 때 미리보기를 만듦
+  const press = $('press'), fillPress = () => { if (press.open && !$('pressList').innerHTML) $('pressList').innerHTML = C.pressHTML(t); };
+  press.addEventListener('toggle', fillPress); fillPress();
   const photos = C.parsePhotos(t), list = photos.map(p => C.photoURL(p.path)), box = $('shots'), first = box.firstElementChild;
   if (!list.length) return;
   if (first.src !== list[0]) first.src = list[0];
@@ -85,5 +88,5 @@ load('photos').then(t => {
   addEventListener('pointerup', e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) go(cur - Math.sign(d), -Math.sign(d)); });
   addEventListener('pointercancel', () => { x0 = null; });
   wait();
-}).catch(() => {});
+}).catch(() => { $('press').hidden = true; });
 C.freshen(() => !document.querySelector('.video iframe')); // 영상을 보는 중에는 그대로 둠

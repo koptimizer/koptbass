@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261229194047';
+import * as C from '../content.js?v=261229195521';
 const $ = id => document.getElementById(id);
 // 탭 이름, 마크다운 쓰는 법
 const TABS = {
@@ -8,8 +8,8 @@ const TABS = {
 <ul class="kindlist">${C.KINDS.map(k => `<li>${C.icon(k)}${k}</li>`).join('')}</ul>
 <ul><li>날짜는 2027-01-09처럼 숫자를 모두 채우고, 시간은 24시간제로 적습니다.</li><li>시간, 장소, 연주자, 링크는 빼도 됩니다. 외부일정은 이름도 뺄 수 있어요.</li><li>장소 없이 연주자를 적을 때는 장소 칸을 비워 둡니다: 공연 이름 | | w/ 연주자</li><li>하루 최대 ${C.MAX}개이고, 순서는 날짜대로 자동 정리됩니다.</li></ul>`],
   photos: ['사진', `<p>한 줄에 사진 하나씩, 위에서부터 차례로 나옵니다.</p>
-<pre>- images/photos/파일.jpg | 45%</pre>
-<p>숫자는 사진의 어느 높이를 보여줄지입니다. 0%가 맨 위, 100%가 맨 아래이고, 빼면 0%예요.</p>`],
+<pre>- images/photos/파일.jpg | 45% | images/originals/파일.jpg</pre>
+<p>숫자는 사진의 어느 높이를 보여줄지입니다. 0%가 맨 위, 100%가 맨 아래예요. 마지막 칸은 홈페이지 맨 아래에서 내려받는 원본이고, 빼면 앞의 사진이 그대로 쓰입니다.</p>`],
   profile: ['소개', `<pre>---
 name: 이름
 alias: 활동명
@@ -105,7 +105,7 @@ function paint() {
     for (const [id, k] of [['places', 'place'], ['lineups', 'members']]) $(id).innerHTML = [...new Set(ev.map(e => e[k]).filter(Boolean))].map(p => `<option value="${C.esc(p)}">`).join('');
   } else if (cur === 'photos') {
     const a = C.parsePhotos(t);
-    $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p.path))}" alt="사진 ${i + 1}" style="object-position:50% ${p.pos}%"><label>보이는 높이<input type="range" min="0" max="100" step="5" value="${p.pos}" data-pos="${i}"></label><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div></li>`).join('');
+    $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p.path))}" alt="사진 ${i + 1}" style="object-position:50% ${p.pos}%"><label>보이는 높이<input type="range" min="0" max="100" step="5" value="${p.pos}" data-pos="${i}"></label><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div><button type="button" class="orig" data-orig="${i}">원본 ${p.orig ? '바꾸기' : '올리기'}</button></li>`).join('');
   } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
   else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, videos: x => `<div class="videos">${C.videosHTML(x)}</div>`, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
   const full = cur === 'schedule' && C.crowded(C.parseSchedule(t).events);
@@ -187,6 +187,48 @@ $('save').onclick = async () => {
   }
   busy = false; paint(); if (msg) say(msg);
 };
+/* 내려받기용 원본: 화질은 그대로 두고, 사진에 숨어 있는 촬영 위치 같은 정보만 지움 (회전 정보는 남김) */
+async function cleanOriginal(f, im) {
+  if (f.type === 'image/png') return [f, 'png'];
+  const buf = await f.arrayBuffer(), b = new Uint8Array(buf), v = new DataView(buf);
+  if (b.length < 4 || v.getUint16(0) !== 0xffd8) { // HEIC 등은 같은 크기의 JPG로
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
+    return [await new Promise(r => c.toBlob(r, 'image/jpeg', .95)), 'jpg'];
+  }
+  const keep = []; let i = 2, turn = 1;
+  while (i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda) {
+    if (b[i + 1] === 0xff) { i++; continue; }
+    const kind = b[i + 1], len = 2 + v.getUint16(i + 2);
+    if (kind === 0xe1) { if (v.getUint32(i + 4) === 0x45786966) try { // Exif
+      const s = i + 10, le = v.getUint16(s) === 0x4949, d = s + v.getUint32(s + 4, le);
+      for (let k = 0, n = v.getUint16(d, le); k < n; k++) if (v.getUint16(d + 2 + k * 12, le) === 0x112) turn = v.getUint16(d + 10 + k * 12, le);
+    } catch {} } else if (kind !== 0xed) keep.push(b.subarray(i, i + len));
+    i += len;
+  }
+  const exif = turn > 1 && turn < 9 ? [new Uint8Array([0xff, 0xe1, 0, 34, 69, 120, 105, 102, 0, 0, 77, 77, 0, 42, 0, 0, 0, 8, 0, 1, 1, 18, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0])] : [];
+  return [new Blob([b.subarray(0, 2), ...exif, ...keep, b.subarray(i)], { type: 'image/jpeg' }), 'jpg'];
+}
+async function openImage(f) {
+  const url = URL.createObjectURL(f), im = new Image(); im.src = url;
+  try { await im.decode(); } catch { throw new Error(`${f.name}: 열 수 없는 형식이에요. JPG나 PNG로 바꿔 주세요.`); } finally { URL.revokeObjectURL(url); }
+  return im;
+}
+async function sendOriginal(f, im, name) {
+  const [blob, x] = await cleanOriginal(f, im);
+  if (blob.size > 25e6) throw new Error(`${f.name}: 원본이 25MB보다 커요. 조금 줄여서 올려 주세요.`);
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+  const path = `images/originals/${name}.${x}`; await write(path, data.split(',')[1], null, '원본 사진 추가'); return path;
+}
+let origFor = null;
+$('origfile').onchange = async e => {
+  const f = e.target.files[0], path = origFor; e.target.value = ''; if (!f) return;
+  busy = true; $('save').disabled = true; let msg = '원본을 올렸어요. 저장을 눌러야 홈페이지에 반영됩니다.'; say('원본을 올리는 중');
+  try {
+    const orig = await sendOriginal(f, await openImage(f), Date.now().toString(36)), a = C.parsePhotos(docs.photos.text), p = a.find(x => x.path === path);
+    if (p) { p.orig = orig; change($('text').value = C.writePhotos(a)); }
+  } catch (x) { msg = x.message; }
+  busy = false; paint(); say(msg);
+};
 $('file').onchange = async e => {
   const files = [...e.target.files]; if (!files.length) return;
   if (!conn) { e.target.value = ''; $('setup').hidden = false; $('setup').scrollIntoView(); return; }
@@ -194,18 +236,22 @@ $('file').onchange = async e => {
   for (const [i, f] of files.entries()) {
     say(`사진을 올리는 중 (${i + 1}/${files.length})`);
     try {
-      const url = URL.createObjectURL(f), im = new Image(); im.src = url;
-      try { await im.decode(); } catch { throw new Error(`${f.name}: 열 수 없는 형식이에요. JPG나 PNG로 바꿔 주세요.`); }
+      const im = await openImage(f);
       const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      const path = `images/photos/${Date.now().toString(36)}-${i}.jpg`, data = c.toDataURL('image/jpeg', .86);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const name = `${Date.now().toString(36)}-${i}`, path = `images/photos/${name}.jpg`, data = c.toDataURL('image/jpeg', .86);
+      const orig = await sendOriginal(f, im, name);
       await write(path, data.split(',')[1], null, '메인 사진 추가');
-      fresh[path] = data; change($('text').value = docs.photos.text.replace(/\n*$/, '\n').replace(/^\n/, '') + `- ${path}\n`);
+      fresh[path] = data; change($('text').value = docs.photos.text.replace(/\n*$/, '\n').replace(/^\n/, '') + `- ${path} | 0% | ${orig}\n`);
     } catch (x) { msg = x.message; break; }
   }
   busy = false; e.target.value = ''; paint(); say(msg);
 };
 $('thumbs').onclick = e => {
+  if (e.target.dataset.orig && !busy) {
+    if (!conn) { $('setup').hidden = false; return $('setup').scrollIntoView(); }
+    origFor = C.parsePhotos(docs.photos.text)[+e.target.dataset.orig].path; return $('origfile').click();
+  }
   const { m, i } = e.target.dataset; if (!m || busy) return;
   const a = C.parsePhotos(docs.photos.text), n = +i, [p] = a.splice(n, 1);
   if (m !== 'del') a.splice(n + (m === 'up' ? -1 : 1), 0, p);

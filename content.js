@@ -124,9 +124,12 @@ export function parseProfile(text) {
   return o;
 }
 export const profileHTML = p => `<h1>${esc(p.name)}<small>${esc(p.alias)}</small></h1><p class="role">${esc(p.role)}</p>`;
-/* 메인 사진: 한 줄에 하나씩 - images/파일.jpg | 80%   (뒤의 숫자는 보여줄 높이: 0% 맨 위, 100% 맨 아래) */
-export const parsePhotos = t => t.split(/\r?\n/).map(l => l.match(/^\s*[-*]\s+([^\s|]+)(?:\s*\|\s*(\d{1,3}))?/)).filter(Boolean).map(m => ({ path: m[1], pos: Math.min(100, +(m[2] || 0)) }));
-export const writePhotos = a => a.map(p => `- ${p.path}${p.pos ? ` | ${p.pos}%` : ''}\n`).join('');
+/* 메인 사진: 한 줄에 하나씩 - images/파일.jpg | 80% | images/originals/파일.jpg
+   (가운데는 보여줄 높이: 0% 맨 위, 100% 맨 아래. 뒤는 내려받기용 원본이고, 빼면 앞의 사진을 그대로 내려받음) */
+export const parsePhotos = t => t.split(/\r?\n/).map(l => l.match(/^\s*[-*]\s+([^\s|]+)(?:\s*\|\s*(\d{1,3})\s*%?)?(?:\s*\|\s*([^\s|]+))?/)).filter(Boolean).map(m => ({ path: m[1], pos: Math.min(100, +(m[2] || 0)), orig: m[3] || '' }));
+export const writePhotos = a => a.map(p => `- ${p.path}${p.pos || p.orig ? ` | ${p.pos}%` : ''}${p.orig ? ` | ${p.orig}` : ''}\n`).join('');
+export const pressHTML = t => parsePhotos(t).map((p, i) => { const f = p.orig || p.path, x = f.match(/\.(\w+)$/)?.[1] || 'jpg';
+  return `<a href="${esc(photoURL(f))}" download="Kopt_photo_${i + 1}.${esc(x)}"><img src="${esc(photoURL(p.path))}" alt="고광종 사진 ${i + 1}" loading="lazy"><span>원본 다운로드</span></a>`; }).join('');
 export const photoURL = p => new URL(safe(p), import.meta.url).href;
 export const bioHTML = p => md(p.bio);
 
