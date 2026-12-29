@@ -69,16 +69,34 @@ function paint() {
 }
 
 /* 일정 입력 */
+const two = n => String(n).padStart(2, '0');
+const opts = (n, step, unit) => Array.from({ length: n }, (_, i) => `<option value="${two(i * step)}">${two(i * step)}${unit}</option>`).join('');
+for (const k of ['time', 'end']) {
+  $(k + 'H').innerHTML = '<option value="">없음</option>' + opts(25, 1, '시'); $(k + 'M').innerHTML = opts(12, 5, '분');
+  $(k + 'H').onchange = syncTime;
+}
+// 시를 안 고르면 분도 잠그고, 24시는 24:00만 허용. 끝나는 시간만 있으면 시작 시간을 요구
+function syncTime() {
+  for (const k of ['time', 'end']) { const h = $(k + 'H').value, m = $(k + 'M'); m.disabled = !h || h === '24'; if (m.disabled) m.value = '00'; }
+  $('timeH').required = !!$('endH').value;
+}
+const isTime = k => k === 'time' || k === 'end';
+const read = k => !isTime(k) ? $(k).value.trim() : $(k + 'H').value && `${$(k + 'H').value}:${$(k + 'M').value}`;
+function fill(k, v) {
+  if (!isTime(k)) { $(k).value = v; return; }
+  const [h = '', m = '00'] = v.split(':'), M = $(k + 'M');
+  if (![...M.options].some(o => o.value === m)) M.add(new Option(m + '분', m)); // 5분 단위가 아닌 기존 시간
+  M.value = m; $(k + 'H').value = h; syncTime();
+}
 const F = ['date', 'time', 'end', 'title', 'place', 'members', 'link'];
 $('kinds').insertAdjacentHTML('beforeend', C.KINDS.map(k => `<label><input type="radio" name="kind" value="${k}">${C.icon(k)}${k}</label>`).join(''));
 const setKind = k => $('add').elements.kind.value = k;
 $('date').oninput = () => $('date').setCustomValidity('');
-$('time').oninput = $('end').oninput = () => $('time').required = !!$('end').value;
-function resetForm() { editing = null; $('time').required = false; F.forEach(k => $(k).value = ''); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
+function resetForm() { editing = null; F.forEach(k => fill(k, k === 'time' ? '20:00' : '')); setKind(C.KINDS[0]); $('date').setCustomValidity(''); $('addname').textContent = '일정 추가'; $('addbtn').textContent = '목록에 넣기'; $('cancel').hidden = true; }
 $('cancel').onclick = resetForm;
 $('add').onsubmit = e => {
   e.preventDefault();
-  const s = C.parseSchedule(docs.schedule.text), v = Object.fromEntries(F.map(k => [k, $(k).value.trim()]));
+  const s = C.parseSchedule(docs.schedule.text), v = Object.fromEntries(F.map(k => [k, read(k)]));
   v.kind = $('add').elements.kind.value;
   if (s.events.filter((x, i) => x.date === v.date && i !== editing).length >= C.MAX) {
     $('date').setCustomValidity(`이 날은 이미 ${C.MAX}개가 있어요. 하루 최대 ${C.MAX}개까지 넣을 수 있어요.`); return $('date').reportValidity();
@@ -90,7 +108,7 @@ $('events').onclick = e => {
   const { a, i } = e.target.dataset; if (!a) return;
   const s = C.parseSchedule(docs.schedule.text);
   if (a === 'del') { s.events.splice(i, 1); resetForm(); return change($('text').value = C.writeSchedule(s)); }
-  F.forEach(k => $(k).value = s.events[i][k]); setKind(s.events[i].kind); $('date').setCustomValidity('');
+  F.forEach(k => fill(k, s.events[i][k])); setKind(s.events[i].kind); $('date').setCustomValidity('');
   editing = a === 'edit' ? +i : null; if (a === 'copy') $('date').value = '';
   $('addname').textContent = a === 'edit' ? '일정 수정' : '일정 추가'; $('addbtn').textContent = a === 'edit' ? '수정 반영' : '목록에 넣기'; $('cancel').hidden = false;
   $('add').scrollIntoView({ block: 'start' }); $('date').focus({ preventScroll: true });

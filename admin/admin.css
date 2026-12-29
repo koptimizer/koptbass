@@ -5,7 +5,7 @@ body{max-width:760px;margin:auto;padding-bottom:110px}
 #work,#setup{padding:26px 20px}#setup{background:var(--deep)}#setup ol{padding-left:22px}#setup li{padding:4px 0}
 h2{font-size:26px;margin:0 0 14px}#events{margin-bottom:28px}form .acts{margin:18px 0 30px;align-items:center;gap:20px}
 label{display:block;margin-bottom:14px;font-weight:600}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-input,textarea{display:block;width:100%;margin-top:6px;background:#111b0f;color:var(--ink);border:1px solid #6d8a64;border-radius:8px;padding:12px;font-family:inherit;font-size:16px;line-height:1.6;min-height:48px}
+input,textarea,select{display:block;width:100%;margin-top:6px;background:#111b0f;color:var(--ink);border:1px solid #6d8a64;border-radius:8px;padding:12px;font-family:inherit;font-size:16px;line-height:1.6;min-height:48px}
 input::placeholder{color:#8b9b83}
 textarea{min-height:46vh;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
 .hint{color:var(--soft);font-size:15px;white-space:pre-line}
@@ -20,3 +20,4 @@ fieldset{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:r
 #kinds label{margin:0;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid #6d8a64;border-radius:8px;cursor:pointer}
 #kinds input{position:absolute;opacity:0;inset:0;min-height:0;margin:0;height:100%;cursor:pointer}#kinds .k{width:18px;height:18px}
 #kinds label:has(:checked){background:var(--ink);color:#182515}#kinds label:has(:checked) .k0{color:#b0480f}#kinds label:has(:checked) .k1{color:#7d5a00}#kinds label:has(:checked) .k2{color:#2f6b1f}#kinds label:has(:focus-visible){outline:3px solid var(--wood);outline-offset:2px}
+.two .clock{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}select{padding:12px 8px}select:disabled{opacity:.45}

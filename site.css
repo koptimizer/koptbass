@@ -83,3 +83,4 @@ footer{padding:24px 20px 40px;color:var(--soft);font-size:14px}
 @media(max-width:400px){.grid button span{gap:1px}.grid .k{width:12px;height:12px}}
 .fold summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:14px}.fold h2{margin:0}
 .fold summary::after{content:"+";font:400 40px/1 var(--display);color:#f39a66}.fold[open] summary::after{content:"–"}.fold:not([open]) summary{margin:0}
+footer{display:flex;gap:5px;align-items:center}footer a{margin-left:auto;font-size:13px;padding:12px 0 12px 20px;opacity:.75}
