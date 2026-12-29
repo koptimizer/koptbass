@@ -6,12 +6,18 @@ const put = (name, id, html, empty) => load(name).then(t => $(id).innerHTML = ht
 
 $('yr').textContent = C.today().slice(0, 4);
 C.wire(document);
-$('videoList').addEventListener('click', e => { if (e.target.matches('.morev')) { $('videoList').classList.add('all'); e.target.remove(); } });
+const stopVideos = list => list.forEach(f => { f.src = f.src.replace('autoplay=1', 'autoplay=0'); });
+$('videoList').addEventListener('click', e => {
+  if (!e.target.matches('.morev')) return;
+  const box = $('videoList'), open = box.classList.toggle('all');
+  e.target.textContent = open ? '접기' : e.target.dataset.more;
+  if (!open) { stopVideos([...box.querySelectorAll('iframe')].filter(f => !f.offsetParent)); $('videos').scrollIntoView(); } // 접혀서 안 보이는 영상은 멈춤
+});
 load('profile').then(t => { const p = C.parseProfile(t); $('profile').innerHTML = C.profileHTML(p); $('bio').innerHTML = C.bioHTML(p); }, () => {});
 put('career', 'careerList', C.careerHTML, '준비 중입니다.');
 put('albums', 'albumList', C.albumsHTML, '음반 소식을 준비하고 있어요.');
 const FIRST = 6; // 처음에 보여 줄 영상 수
-put('videos', 'videoList', t => { const h = C.videosHTML(t), n = h.split('<article').length - 1 - FIRST; return h && h + (n > 0 ? `<button class="btn morev">${n}개 더 보기</button>` : ''); }, '연주 영상은 <a href="https://www.youtube.com/@koptbass" target="_blank" rel="noopener">유튜브 채널</a>에서 볼 수 있어요.');
+put('videos', 'videoList', t => { const h = C.videosHTML(t), n = h.split('<article').length - 1 - FIRST; return h && h + (n > 0 ? `<button class="btn morev" data-more="${n}개 더 보기">${n}개 더 보기</button>` : ''); }, '연주 영상은 <a href="https://www.youtube.com/@koptbass" target="_blank" rel="noopener">유튜브 채널</a>에서 볼 수 있어요.');
 put('links', 'linkList', C.linksHTML, '준비 중입니다.');
 
 /* 일정 */
@@ -28,7 +34,7 @@ document.querySelectorAll('main section').forEach(s => io.observe(s));
 
 /* 음반·영상 접기: 닫으면 재생 중인 영상도 멈추고, 메뉴로 이동하면 다시 열림 */
 $('videoList').closest('details').addEventListener('toggle', e => {
-  if (!e.target.open) e.target.querySelectorAll('iframe').forEach(f => { const s = f.src.replace('autoplay=1', 'autoplay=0'); f.src = s; });
+  if (!e.target.open) stopVideos(e.target.querySelectorAll('iframe'));
 });
 nav.forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.hash + ' .fold'); if (d) d.open = true; }));
 
