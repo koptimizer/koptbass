@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261230142533';
+import * as C from '../content.js?v=261230142932';
 const $ = id => document.getElementById(id);
 // 탭 이름, 마크다운 쓰는 법
 const TABS = {
