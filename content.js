@@ -71,9 +71,11 @@ export function writeSchedule({ events, rest }) {
 // 장소 앞에 @ 붙이기 (직접 @를 적었어도 하나만)
 export const placeText = e => e.place ? '@ ' + e.place.replace(/^@\s*/, '') : '';
 export const whatText = e => [e.title && e.kind, e.place.replace(/^@\s*/, '')].filter(Boolean).join(', ');
-export const eventHTML = e => `<li class="gig">
+// venue: 공연장 지도에 있는 곳이면 그 이름. 장소 글씨가 지도 페이지의 그 공연장으로 연결됨
+const placeLink = (e, venue) => `${e.title ? esc(e.kind) + ', ' : ''}<a class="place" href="map/#${encodeURIComponent(venue)}" aria-label="${esc(e.place)}, 공연장 지도에서 보기">${esc(e.place.replace(/^@\s*/, ''))}<sup aria-hidden="true">↗</sup></a>`;
+export const eventHTML = (e, venue) => `<li class="gig">
   <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
-  <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
+  <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${venue ? placeLink(e, venue) : esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
 
 /* 달력과 그 아래 목록. 홈페이지와 관리 페이지가 같은 id로 함께 씁니다.
    get: 일정 배열, item: 한 건을 그리는 함수, foot: 날짜를 골랐을 때 덧붙일 내용, anyDay: 빈 날도 누를 수 있음 */
@@ -168,29 +170,31 @@ export const videosHTML = t => t.split(/\r?\n/).map(l => l.match(LINK)).filter(B
     : `<article class="video"><a href="${esc(safe(url))}" ${ext}>${cap}</a></article>`;
 }).join('');
 
-/* 공연장: ## 이름 (동네), 그 아래 주소/위치/인스타/홈페이지/시간/관람비, 나머지 줄은 코멘트 */
-const VKEYS = { 주소: 'address', 위치: 'at', 인스타: 'insta', 인스타그램: 'insta', 홈페이지: 'web', 시간: 'time', 공연시간: 'time', 관람비: 'fee', 입장료: 'fee', 공연비: 'fee' };
+/* 공연장: ## 이름 (동네), 그 아래 주소/위치/인스타/홈페이지/시간/관람비/사진(두 장까지), 나머지 줄은 코멘트 */
+const VKEYS = { 주소: 'address', 위치: 'at', 인스타: 'insta', 인스타그램: 'insta', 홈페이지: 'web', 시간: 'time', 공연시간: 'time', 관람비: 'fee', 입장료: 'fee', 공연비: 'fee', 사진: 'pics' };
 export const SEOUL = [37.545, 126.985];
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const TILE_OPT = { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', referrerPolicy: 'strict-origin-when-cross-origin' };
 export const parseVenues = t => sections(t).map(([h, b]) => {
-  const m = h.match(/^(.*?)\s*(?:\(([^()]*)\))?$/), v = { name: m[1] || h, area: m[2] || '', address: '', at: null, insta: '', web: '', time: '', fee: '', note: '' }, note = [];
+  const m = h.match(/^(.*?)\s*(?:\(([^()]*)\))?$/), v = { name: m[1] || h, area: m[2] || '', address: '', at: null, insta: '', web: '', time: '', fee: '', pics: '', note: '' }, note = [];
   for (const l of b.split(/\r?\n/)) {
     const k = !note.length && l.match(/^\s*([가-힣]+(?: 시간)?)\s*:\s*(.*)$/), key = k && VKEYS[k[1].replace(' ', '')];
     if (key) v[key] = k[2].trim(); else if (note.length || l.trim()) note.push(l);
   }
+  v.pics = v.pics.split(',').map(s => s.trim()).filter(Boolean).slice(0, 2);
   const p = String(v.at || '').split(',').map(s => parseFloat(s)); v.at = p.length === 2 && p[0] > 33 && p[0] < 39 && p[1] > 124 && p[1] < 132 ? p : null;
   v.insta = v.insta.replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/[/?].*$/, ''); v.note = note.join('\n').trim();
   return v;
 });
-export const writeVenues = a => a.map(v => [`## ${v.name}${v.area ? ` (${v.area})` : ''}`, ...[['주소', v.address], ['위치', v.at?.map(n => (+n).toFixed(5)).join(', ')], ['인스타', v.insta], ['홈페이지', v.web], ['시간', v.time], ['관람비', v.fee]].filter(x => x[1]).map(x => x.join(': ')), ...(v.note ? ['', v.note] : [])].join('\n') + '\n').join('\n');
+export const writeVenues = a => a.map(v => [`## ${v.name}${v.area ? ` (${v.area})` : ''}`, ...[['주소', v.address], ['위치', v.at?.map(n => (+n).toFixed(5)).join(', ')], ['인스타', v.insta], ['홈페이지', v.web], ['시간', v.time], ['관람비', v.fee], ['사진', v.pics?.join(', ')]].filter(x => x[1]).map(x => x.join(': ')), ...(v.note ? ['', v.note] : [])].join('\n') + '\n').join('\n');
 // 일정의 장소와 같은 곳인지: 괄호 안 동네와 띄어쓰기는 무시하고, "탄주"와 "탄주 1호점"처럼 앞이 같으면 같은 곳. 여럿이면 먼저 적힌 곳
 const plain = s => s.replace(/^@/, '').replace(/\(.*?\)/g, '').replace(/\s/g, '').toLowerCase();
 export const venueOf = (venues, place) => { const b = plain(place || ''), a = venues.map(v => plain(v.name)), i = a.indexOf(b); return !b ? -1 : i >= 0 ? i : a.findIndex(x => x && (x.startsWith(b) || b.startsWith(x))); };
-export const venueHTML = (v, gig) => {
+export const venueHTML = (v, gig, src = photoURL) => {
   const q = encodeURIComponent(`${v.name} ${v.area}`.trim());
   const go = [v.insta && ['인스타그램', `https://www.instagram.com/${encodeURIComponent(v.insta)}/`], v.web && ['홈페이지', safe(v.web)], ['네이버 지도', `https://map.naver.com/p/search/${q}`], ['카카오맵', v.at ? `https://map.kakao.com/link/map/${encodeURIComponent(v.name)},${v.at}` : `https://map.kakao.com/link/search/${q}`]].filter(Boolean);
-  return `<button type="button" class="vname">${esc(v.name)}<small>${esc(v.area)}</small></button>${v.address ? `<p>${esc(v.address)}</p>` : ''}<p class="when">${esc(v.time || '영업시간은 공연장에 문의해 주세요')}</p>${v.fee ? `<p class="when">관람비 ${esc(v.fee)}</p>` : ''}${gig ? `<p class="mygig">고광종 다음 공연: ${dateText(gig.date)} ${timeText(gig)}</p>` : ''}${v.note ? `<div class="say">${md(v.note)}</div>` : ''}<div class="vgo">${go.map(([t, u]) => `<a href="${esc(u)}" ${ext}>${t}</a>`).join('')}</div>`;
+  const pics = v.pics.length ? `<div class="vpics">${v.pics.map((p, i) => `<a href="${esc(src(p))}" ${ext}><img src="${esc(src(p))}" alt="${esc(v.name)} 사진 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : '';
+  return `${pics}<button type="button" class="vname">${esc(v.name)}<small>${esc(v.area)}</small></button>${v.address ? `<p>${esc(v.address)}</p>` : ''}<p class="when">${esc(v.time || '영업시간은 공연장에 문의해 주세요')}</p>${v.fee ? `<p class="when">관람비 ${esc(v.fee)}</p>` : ''}${gig ? `<p class="mygig">고광종 다음 공연: ${dateText(gig.date)} ${timeText(gig)}</p>` : ''}${v.note ? `<div class="say">${md(v.note)}</div>` : ''}<div class="vgo">${go.map(([t, u]) => `<a href="${esc(u)}" ${ext}>${t}</a>`).join('')}</div>`;
 };
 
 /* 연락처: - [이름](주소) 표시글  또는  - 이름: 값 (누르면 복사) */

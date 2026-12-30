@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261230141640';
+import * as C from '../content.js?v=261230141904';
 const $ = id => document.getElementById(id);
 // 탭 이름, 마크다운 쓰는 법
 const TABS = {
@@ -40,6 +40,7 @@ role: 한 줄 소개
 홈페이지: https://주소
 시간: 영업 매일 18:00-24:00, 공연 금·토 21:30
 관람비: 10,000~20,000원
+사진: images/venues/파일1.jpg, images/venues/파일2.jpg
 
 코멘트를 자유롭게 적습니다.</pre>
 <p>이름 말고는 모두 빼도 됩니다. 위치가 있어야 지도에 핀이 나와요. 위에 적은 곳부터 목록에 나옵니다.</p>`],
@@ -117,7 +118,7 @@ function paint() {
     const a = C.parsePhotos(t);
     $('thumbs').innerHTML = a.map((p, i) => `<li><img src="${C.esc(photoSrc(p.path))}" alt="사진 ${i + 1}" style="object-position:50% ${p.pos}%"><label>보이는 높이<input type="range" min="0" max="100" step="5" value="${p.pos}" data-pos="${i}"></label><div><button type="button" data-m="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-m="del" data-i="${i}" ${a.length > 1 ? '' : 'disabled'}>빼기</button><button type="button" data-m="down" data-i="${i}" ${i < a.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button></div><button type="button" class="orig" data-orig="${i}">원본 ${p.orig ? '바꾸기' : '올리기'}</button></li>`).join('');
   } else if (cur === 'profile') { const p = C.parseProfile(t); $('preview').innerHTML = C.profileHTML(p) + C.bioHTML(p); }
-  else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, venues: x => `<ul class="venues">${C.parseVenues(x).map(v => `<li>${C.venueHTML(v)}</li>`).join('')}</ul>`, videos: x => `<div class="videos">${C.videosHTML(x)}</div>`, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
+  else $('preview').innerHTML = { career: C.careerHTML, albums: C.albumsHTML, venues: x => `<ul class="venues">${C.parseVenues(x).map(v => `<li>${C.venueHTML(v, null, photoSrc)}</li>`).join('')}</ul>`, videos: x => `<div class="videos">${C.videosHTML(x)}</div>`, links: x => `<ul class="links">${C.linksHTML(x)}</ul>` }[cur](t);
   if (cur === 'venues') venuePicks();
   const full = cur === 'schedule' && C.crowded(C.parseSchedule(t).events);
   $('save').disabled = !d || busy || !!full; $('undo').hidden = !d;
@@ -184,8 +185,9 @@ $('text').oninput = () => { if (editing != null) resetForm(); change($('text').v
 
 /* 공연장 */
 const V = ['name', 'area', 'note', 'time', 'fee', 'insta', 'web', 'address'];
-let vmap, vpin, spot = null, vwas = '';
-const vread = () => JSON.stringify([...V.map(k => $('v' + k).value.trim()), spot]);
+let vmap, vpin, spot = null, vpics = [], vwas = '';
+const vread = () => JSON.stringify([...V.map(k => $('v' + k).value.trim()), spot, vpics]);
+const paintPics = () => { $('vpics').innerHTML = vpics.map((p, i) => `<div><img src="${C.esc(photoSrc(p))}" alt="사진 ${i + 1}"><button type="button" data-i="${i}">빼기</button></div>`).join(''); };
 function venuePicks() {
   const s = $('vpick'), was = s.value;
   s.innerHTML = C.parseVenues(docs.venues.text).map((v, i) => `<option value="${i}">${C.esc(v.name)}${v.at ? '' : ' (위치 없음)'}${v.note ? '' : ' (코멘트 없음)'}</option>`).join('') + '<option value="-1">새 공연장 추가</option>';
@@ -201,6 +203,7 @@ function showVenue(i) {
   if (!vmap) { vmap = L.map('vmap'); L.tileLayer(C.TILES, C.TILE_OPT).addTo(vmap); vmap.on('click', e => setSpot([e.latlng.lat, e.latlng.lng])); }
   const v = C.parseVenues(docs.venues.text)[i]; $('vpick').value = v ? i : -1;
   for (const k of V) $('v' + k).value = v?.[k] || '';
+  vpics = [...(v?.pics || [])]; paintPics();
   $('vdel').hidden = !v; $('vput').textContent = v ? '수정 반영' : '목록에 넣기'; $('vhint').textContent = '지도를 눌러도 위치를 바꿀 수 있어요.';
   vmap.invalidateSize(); setSpot(v?.at || null, true); vwas = vread();
 }
@@ -209,11 +212,27 @@ $('vpick').onchange = e => {
   showVenue(+e.target.value); e.target.dataset.now = e.target.value;
 };
 $('venue').onsubmit = e => {
-  e.preventDefault(); const a = C.parseVenues(docs.venues.text), v = { at: spot }; let i = +$('vpick').value;
+  e.preventDefault(); const a = C.parseVenues(docs.venues.text), v = { at: spot, pics: vpics }; let i = +$('vpick').value;
   for (const k of V) v[k] = $('v' + k).value.trim();
   v.name = v.name.replace(/[()]/g, ' ').trim(); v.area = v.area.replace(/[()]/g, ' ').trim(); v.note = v.note.replace(/^##/gm, '###'); // 이름 줄과 헷갈리지 않게
   if (i < 0) i = a.push(v) - 1; else a[i] = v;
   change($('text').value = C.writeVenues(a)); $('vpick').dataset.now = i; showVenue(i); say('반영했어요. 저장을 눌러야 홈페이지에 나옵니다.');
+};
+$('vpics').onclick = e => { if (e.target.dataset.i) { vpics.splice(+e.target.dataset.i, 1); paintPics(); } };
+$('vfile').onchange = async e => {
+  const files = [...e.target.files].slice(0, 2 - vpics.length), many = e.target.files.length > files.length; e.target.value = '';
+  if (!conn) { $('setup').hidden = false; return $('setup').scrollIntoView(); }
+  if (!files.length) return say('사진은 두 장까지예요. 먼저 한 장을 빼 주세요.');
+  busy = true; $('save').disabled = $('vput').disabled = $('vpick').disabled = true; let msg = `사진을 올렸어요.${many ? ' 두 장까지만 넣었어요.' : ''} 수정 반영과 저장을 눌러야 지도에 나옵니다.`; say('사진을 올리는 중');
+  try {
+    for (const [i, f] of files.entries()) {
+      const im = await openImage(f), k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const path = `images/venues/${Date.now().toString(36)}-${i}.jpg`, data = c.toDataURL('image/jpeg', .84);
+      await write(path, data.split(',')[1], null, '공연장 사진 추가'); fresh[path] = data; vpics.push(path); paintPics();
+    }
+  } catch (x) { msg = x.message; }
+  busy = false; $('vput').disabled = $('vpick').disabled = false; paint(); say(msg);
 };
 $('vdel').onclick = () => { const a = C.parseVenues(docs.venues.text); a.splice(+$('vpick').value, 1); change($('text').value = C.writeVenues(a)); $('vpick').dataset.now = 0; showVenue(0); };
 $('vfind').onclick = async () => {

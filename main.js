@@ -1,4 +1,4 @@
-import * as C from './content.js?v=261230141640';
+import * as C from './content.js?v=261230141904';
 const $ = id => document.getElementById(id);
 const load = async n => { const r = await fetch(`content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const fail = '<p class="empty">내용을 불러오지 못했어요. 새로고침해 주세요.</p>';
@@ -21,10 +21,10 @@ put('videos', 'videoList', t => { const h = C.videosHTML(t), n = h.split('<artic
 put('links', 'linkList', C.linksHTML, '준비 중입니다.');
 
 /* 일정 */
-load('schedule').then(t => {
+Promise.all([load('schedule'), load('venues').then(C.parseVenues, () => [])]).then(([t, venues]) => {
   const all = C.parseSchedule(t).events, e = all.find(x => x.date >= C.today() && x.kind !== '외부일정'); // 외부일정은 공연이 아니라서 맨 위 띠에는 안 나옴
   if (e) { $('next').hidden = false; $('next').innerHTML = `<span class="d">${C.ddayText(e.date)}</span>다음 공연, ${C.dateText(e.date)} ${C.timeText(e)}<b>${C.esc(e.title)}</b>${C.esc(C.placeText(e))}${e.members ? `<span class="w">${C.esc(e.members)}</span>` : ''}`; }
-  C.calendar({ get: () => all, item: C.eventHTML }).draw();
+  C.calendar({ get: () => all, item: e => C.eventHTML(e, venues[C.venueOf(venues, e.place)]?.name) }).draw();
 }).catch(() => $('gigs').innerHTML = `<li>${fail}</li>`);
 
 /* 현재 보고 있는 메뉴 표시 */

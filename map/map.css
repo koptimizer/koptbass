@@ -14,3 +14,5 @@ html{scroll-padding-top:0}
 .vgo{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}.vgo a{display:flex;align-items:center;min-height:44px;font-weight:600;font-size:15px;text-underline-offset:4px}
 .note{color:var(--soft);font-size:14px;margin:18px 0 0}
 @media(min-width:900px){.split{display:grid;grid-template-columns:minmax(0,1fr) 420px}#map{height:100vh}.venues>li{scroll-margin-top:12px}.split main{padding:20px 28px 40px}}
+.venues>li{display:flow-root}.vpics{float:right;width:112px;margin:2px 0 6px 14px;display:grid;gap:6px}.vpics img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#0004}.vpics~.vname{width:auto;float:none}
+.vedit{display:flex;gap:12px;margin:8px 0 0}.vedit div{width:120px}.vedit img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.vedit button{min-height:44px;color:var(--soft)}
