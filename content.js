@@ -79,7 +79,7 @@ export const eventHTML = e => `<li class="gig">
    get: 일정 배열, item: 한 건을 그리는 함수, foot: 날짜를 골랐을 때 덧붙일 내용, anyDay: 빈 날도 누를 수 있음 */
 export function calendar({ get, item, foot = () => '', anyDay = false, onPick = () => {} }) {
   const $ = id => document.getElementById(id);
-  let ym = today().slice(0, 7), day = null, showPast = false, limit = 3;
+  let ym = today().slice(0, 7), day = null, showPast = false, limit = 3, turn = 0;
   $('legend').innerHTML = KINDS.map(k => `<span>${icon(k)}${k}</span>`).join('');
   function draw() {
     const all = get(), now = today(), coming = all.filter(e => e.date >= now), past = all.filter(e => e.date < now).reverse();
@@ -88,7 +88,7 @@ export function calendar({ get, item, foot = () => '', anyDay = false, onPick = 
     let h = [...'일월화수목금토'].map(d => `<span>${d}</span>`).join('') + '<i></i>'.repeat(lead);
     for (let i = 1; i <= n; i++) {
       const d = `${ym}-${String(i).padStart(2, '0')}`, list = all.filter(e => e.date === d), k = list.length;
-      h += `<button type="button" data-d="${d}" class="${k ? 'has' : ''}${d === now ? ' now' : ''}${d === day ? ' sel' : ''}" ${k || anyDay ? `aria-label="${i}일${k ? ', ' + list.map(e => e.kind).join(', ') : ''}" aria-pressed="${d === day}"` : 'disabled'}>${i}<span>${list.slice(0, MAX).map(e => icon(e.kind)).join('')}</span></button>`;
+      h += `<button type="button" data-d="${d}" class="${k ? 'has' : ''}${d === now ? ' now' : ''}${d === day ? ' sel' : ''}" ${k || anyDay ? `aria-label="${i}일${k ? ', ' + list.map(e => e.kind).join(', ') : ''}" aria-pressed="${d === day}"` : 'disabled'}>${i}<span>${[...new Set(list.map(e => e.kind))].map((x, j, a) => icon(x).replace('class="', `class="${j === turn % a.length ? 'on ' : ''}`)).join('')}</span></button>`;
     }
     $('grid').innerHTML = h;
     const list = day ? all.filter(e => e.date === day) : showPast ? past : coming;
@@ -97,6 +97,11 @@ export function calendar({ get, item, foot = () => '', anyDay = false, onPick = 
     $('gigs').innerHTML = (list.slice(0, day ? 99 : limit).map(item).join('') || `<li class="empty">${day ? '이 날은 일정이 없어요.' : '예정된 공연이 없어요.'}</li>`)
       + (!day && list.length > 3 ? `<li class="fold2">${list.length > limit ? `<button type="button" class="btn" data-more>${list.length - limit}개 더 보기</button>` : ''}${limit > 3 ? '<button type="button" class="btn" data-less>접기</button>' : ''}</li>` : '') + (day ? foot(day, list) : '');
   }
+  // 하루에 종류가 여러 개면 아이콘을 3초마다 번갈아 보여 줌
+  setInterval(() => {
+    turn++;
+    $('grid').querySelectorAll('button>span').forEach(s => { const n = s.children.length; if (n > 1) [...s.children].forEach((x, j) => x.classList.toggle('on', j === turn % n)); });
+  }, 3000);
   const move = k => { const [y, m] = ym.split('-').map(Number); ym = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); draw();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('grid').animate([{ transform: `translateX(${k * 36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
   };
@@ -162,6 +167,31 @@ export const videosHTML = t => t.split(/\r?\n/).map(l => l.match(LINK)).filter(B
   return id ? `<article class="video"><button data-yt="${id}" aria-label="${esc(title)} 재생"><img src="${thumb(id, 'hqdefault')}" alt="" loading="lazy"></button>${cap}</article>`
     : `<article class="video"><a href="${esc(safe(url))}" ${ext}>${cap}</a></article>`;
 }).join('');
+
+/* 공연장: ## 이름 (동네), 그 아래 주소/위치/인스타/홈페이지/시간, 나머지 줄은 코멘트 */
+const VKEYS = { 주소: 'address', 위치: 'at', 인스타: 'insta', 인스타그램: 'insta', 홈페이지: 'web', 시간: 'time', 공연시간: 'time' };
+export const SEOUL = [37.545, 126.985];
+export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const TILE_OPT = { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', referrerPolicy: 'strict-origin-when-cross-origin' };
+export const parseVenues = t => sections(t).map(([h, b]) => {
+  const m = h.match(/^(.*?)\s*(?:\(([^()]*)\))?$/), v = { name: m[1] || h, area: m[2] || '', address: '', at: null, insta: '', web: '', time: '', note: '' }, note = [];
+  for (const l of b.split(/\r?\n/)) {
+    const k = !note.length && l.match(/^\s*([가-힣]+(?: 시간)?)\s*:\s*(.*)$/), key = k && VKEYS[k[1].replace(' ', '')];
+    if (key) v[key] = k[2].trim(); else if (note.length || l.trim()) note.push(l);
+  }
+  const p = String(v.at || '').split(',').map(s => parseFloat(s)); v.at = p.length === 2 && p[0] > 33 && p[0] < 39 && p[1] > 124 && p[1] < 132 ? p : null;
+  v.insta = v.insta.replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/[/?].*$/, ''); v.note = note.join('\n').trim();
+  return v;
+});
+export const writeVenues = a => a.map(v => [`## ${v.name}${v.area ? ` (${v.area})` : ''}`, ...[['주소', v.address], ['위치', v.at?.map(n => (+n).toFixed(5)).join(', ')], ['인스타', v.insta], ['홈페이지', v.web], ['시간', v.time]].filter(x => x[1]).map(x => x.join(': ')), ...(v.note ? ['', v.note] : [])].join('\n') + '\n').join('\n');
+// 일정의 장소와 같은 곳인지: 괄호 안 동네와 띄어쓰기는 무시하고, "탄주"와 "탄주 1호점"처럼 앞이 같으면 같은 곳
+const plain = s => s.replace(/^@/, '').replace(/\(.*?\)/g, '').replace(/\s/g, '').toLowerCase();
+export const sameVenue = (v, place) => { const a = plain(v.name), b = plain(place || ''); return !!a && !!b && (a.startsWith(b) || b.startsWith(a)); };
+export const venueHTML = (v, gig) => {
+  const q = encodeURIComponent(`${v.name} ${v.area}`.trim());
+  const go = [v.insta && ['인스타그램', `https://www.instagram.com/${encodeURIComponent(v.insta)}/`], v.web && ['홈페이지', safe(v.web)], ['네이버 지도', `https://map.naver.com/p/search/${q}`], ['카카오맵', v.at ? `https://map.kakao.com/link/map/${encodeURIComponent(v.name)},${v.at}` : `https://map.kakao.com/link/search/${q}`]].filter(Boolean);
+  return `<button type="button" class="vname">${esc(v.name)}<small>${esc(v.area)}</small></button>${v.address ? `<p>${esc(v.address)}</p>` : ''}${v.time ? `<p class="when">${esc(v.time)}</p>` : ''}${gig ? `<p class="mygig">고광종 다음 공연: ${dateText(gig.date)} ${timeText(gig)}</p>` : ''}${v.note ? `<div class="say">${md(v.note)}</div>` : ''}<div class="vgo">${go.map(([t, u]) => `<a href="${esc(u)}" ${ext}>${t}</a>`).join('')}</div>`;
+};
 
 /* 연락처: - [이름](주소) 표시글  또는  - 이름: 값 (누르면 복사) */
 export const linksHTML = t => t.split(/\r?\n/).map(l => {

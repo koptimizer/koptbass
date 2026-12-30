@@ -1,0 +1,16 @@
+html{scroll-padding-top:0}
+.maphead{background:var(--deep);padding:10px 20px 14px}.maphead a{display:inline-block;padding:10px 0;color:var(--soft);text-decoration:none;font-size:15px}.maphead h1{font:400 28px/1.2 var(--display);margin:0}
+#map{height:42vh;min-height:260px;position:sticky;top:0;z-index:5;background:#d8ddd2;font-family:inherit}.leaflet-tile-pane{filter:saturate(.55)}
+.split main{padding:14px 20px 40px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:14px;color:var(--soft)}.key span{display:flex;align-items:center;gap:7px}
+.pin{display:block;width:16px;height:16px;border-radius:50%;background:#2f4a2b;border:3px solid #f6f2e4;box-shadow:0 1px 4px #0008;box-sizing:border-box}.pin.mine{background:#e2743a}
+.mark{display:grid;place-items:center;width:44px!important;height:44px!important;margin:-22px 0 0 -22px!important}.mark .pin{width:24px;height:24px;border-width:4px}
+.mark b{position:absolute;top:35px;white-space:nowrap;font-size:13px;line-height:1;color:#182515;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;display:none}
+.names .mark b,.mark.on b{display:block}.mark.on .pin{width:34px;height:34px;outline:3px solid #182515}.mark.on b{top:43px;font-size:15px}
+.venues{list-style:none;margin:0;padding:0}.venues>li{border-top:1px solid var(--line);padding:16px 12px;margin:0 -12px;scroll-margin-top:calc(max(42vh,260px) + 8px)}.venues>li.on{background:var(--deep);border-radius:12px}
+.vname{display:block;text-align:left;font-size:20px;font-weight:700;line-height:1.35;padding:0;width:100%}.vname small{font-weight:500;font-size:15px;color:var(--soft);margin-left:8px}
+.venues p{margin:3px 0 0;font-size:15px;color:var(--soft);line-height:1.5}.venues .when{color:var(--ink)}.venues .mygig{color:#f39a66;font-weight:600}
+.say{margin-top:10px;padding:10px 14px;background:#ffffff12;border-radius:10px}.say p{color:var(--ink);font-size:16px}.say p+p{margin-top:8px}
+.vgo{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}.vgo a{display:flex;align-items:center;min-height:44px;font-weight:600;font-size:15px;text-underline-offset:4px}
+.note{color:var(--soft);font-size:14px;margin:18px 0 0}
+@media(min-width:900px){.split{display:grid;grid-template-columns:minmax(0,1fr) 420px}#map{height:100vh}.venues>li{scroll-margin-top:12px}.split main{padding:20px 28px 40px}}

@@ -31,3 +31,4 @@ fieldset{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:r
 /* 아이폰의 날짜 칸은 기본 모양이 고정 폭이라 화면 밖으로 삐져나와서, 기본 모양을 끔 */
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left}input::-webkit-date-and-time-value{text-align:left}
 #add,#add label{max-width:100%}
+#vnote{min-height:120px;font-family:inherit}#vmap{height:300px;border-radius:12px;margin-bottom:14px;z-index:0;color:#182515}.find{padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px}#venue .hint{margin:4px 0 10px}#preview .venues{margin:0 12px}
