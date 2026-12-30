@@ -71,11 +71,12 @@ export function writeSchedule({ events, rest }) {
 // 장소 앞에 @ 붙이기 (직접 @를 적었어도 하나만)
 export const placeText = e => e.place ? '@ ' + e.place.replace(/^@\s*/, '') : '';
 export const whatText = e => [e.title && e.kind, e.place.replace(/^@\s*/, '')].filter(Boolean).join(', ');
-// venue: 공연장 지도에 있는 곳이면 그 이름. 장소 글씨가 지도 페이지의 그 공연장으로 연결됨
-const placeLink = (e, venue) => `${e.title ? esc(e.kind) + ', ' : ''}<a class="place" href="map/#${encodeURIComponent(venue)}" aria-label="${esc(e.place)}, 공연장 지도에서 보기">${esc(e.place.replace(/^@\s*/, ''))}<sup aria-hidden="true">↗</sup></a>`;
-export const eventHTML = (e, venue) => `<li class="gig">
+// venue: 공연장 지도에 있는 곳이면 그 공연장. 장소 글씨가 지도 페이지의 그 공연장으로 연결됨
+const toVenue = v => `map/#${encodeURIComponent(v.name)}`;
+const placeLink = (e, venue) => `${e.title ? esc(e.kind) + ', ' : ''}<a class="place" href="${toVenue(venue)}" aria-label="${esc(e.place)}, 공연장 지도에서 보기">${esc(e.place.replace(/^@\s*/, ''))}<sup aria-hidden="true">↗</sup></a>`;
+export const eventHTML = (e, venue) => `<li class="gig${venue?.pics.length ? ' haspic' : ''}">
   <time datetime="${e.date}">${dateText(e.date)}${e.time ? ` <span>${timeText(e)}</span>` : ''}</time>
-  <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${venue ? placeLink(e, venue) : esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<em>${ddayText(e.date)}</em></li>`;
+  <b>${icon(e.kind)}${esc(e.title || e.kind)}</b><span class="at">${venue ? placeLink(e, venue) : esc(whatText(e))}</span>${e.members ? `<span class="with">${esc(e.members)}</span>` : ''}${e.link ? `<a href="${esc(safe(e.link))}" ${ext}>예매·안내</a>` : ''}<div class="right"><em>${ddayText(e.date)}</em>${venue?.pics.length ? `<a href="${toVenue(venue)}" class="gpics" aria-label="${esc(venue.name)} 사진, 공연장 지도에서 보기">${venue.pics.map(p => `<img src="${esc(photoURL(p))}" alt="" loading="lazy">`).join('')}</a>` : ''}</div></li>`;
 
 /* 달력과 그 아래 목록. 홈페이지와 관리 페이지가 같은 id로 함께 씁니다.
    get: 일정 배열, item: 한 건을 그리는 함수, foot: 날짜를 골랐을 때 덧붙일 내용, anyDay: 빈 날도 누를 수 있음 */

@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261230141904';
+import * as C from '../content.js?v=261230142533';
 const $ = id => document.getElementById(id);
 // 탭 이름, 마크다운 쓰는 법
 const TABS = {
@@ -49,7 +49,7 @@ role: 한 줄 소개
 <p>주소 없이 이름: 내용으로 적으면, 눌렀을 때 내용이 복사됩니다.</p>`],
 };
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('kopt-' + k)); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('kopt-' + k) : localStorage.setItem('kopt-' + k, JSON.stringify(v)); } catch {} } };
-let conn = store.get('conn'), cur = 'schedule', editing = null, busy = false;
+let conn = store.get('conn'), cur = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'schedule', editing = null, busy = false;
 const docs = {}; // name → { base, text, sha }
 const say = t => $('status').textContent = t;
 const dirty = n => docs[n] && docs[n].text !== docs[n].base;

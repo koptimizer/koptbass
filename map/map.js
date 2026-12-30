@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261230141904';
+import * as C from '../content.js?v=261230142533';
 const $ = id => document.getElementById(id), L = window.L;
 const load = async n => { const r = await fetch(`../content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
