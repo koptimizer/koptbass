@@ -1,4 +1,4 @@
-import * as C from '../content.js?v=261230133840';
+import * as C from '../content.js?v=261230141640';
 const $ = id => document.getElementById(id);
 // 탭 이름, 마크다운 쓰는 법
 const TABS = {
@@ -38,7 +38,8 @@ role: 한 줄 소개
 위치: 37.53514, 126.99211
 인스타: 아이디
 홈페이지: https://주소
-시간: 금·토 21:30-22:30
+시간: 영업 매일 18:00-24:00, 공연 금·토 21:30
+관람비: 10,000~20,000원
 
 코멘트를 자유롭게 적습니다.</pre>
 <p>이름 말고는 모두 빼도 됩니다. 위치가 있어야 지도에 핀이 나와요. 위에 적은 곳부터 목록에 나옵니다.</p>`],
@@ -182,7 +183,7 @@ $('gigs').addEventListener('click', e => {
 $('text').oninput = () => { if (editing != null) resetForm(); change($('text').value); };
 
 /* 공연장 */
-const V = ['name', 'area', 'note', 'time', 'insta', 'web', 'address'];
+const V = ['name', 'area', 'note', 'time', 'fee', 'insta', 'web', 'address'];
 let vmap, vpin, spot = null, vwas = '';
 const vread = () => JSON.stringify([...V.map(k => $('v' + k).value.trim()), spot]);
 function venuePicks() {

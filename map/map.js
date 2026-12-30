@@ -1,11 +1,11 @@
-import * as C from '../content.js?v=261230133840';
+import * as C from '../content.js?v=261230141640';
 const $ = id => document.getElementById(id), L = window.L;
 const load = async n => { const r = await fetch(`../content/${n}.md`, { cache: 'no-cache' }); if (!r.ok) throw r.status; return r.text(); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 try {
   const [vt, st] = await Promise.all([load('venues'), load('schedule').catch(() => '')]);
   const venues = C.parseVenues(vt), gigs = C.parseSchedule(st).events.filter(e => e.date >= C.today() && e.kind !== '외부일정');
-  const next = venues.map(v => gigs.find(e => C.sameVenue(v, e.place)));
+  const next = venues.map((v, i) => gigs.find(e => C.venueOf(venues, e.place) === i));
   $('list').innerHTML = venues.map((v, i) => `<li data-i="${i}">${C.venueHTML(v, next[i])}</li>`).join('') || '<li>준비 중입니다.</li>';
   const marks = {}, map = L.map('map', { zoomControl: false, fadeAnimation: !calm, zoomAnimation: !calm });
   map.attributionControl.setPrefix(false);
